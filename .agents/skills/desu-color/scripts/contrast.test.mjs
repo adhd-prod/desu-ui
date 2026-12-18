@@ -188,3 +188,27 @@ test('contrast.mjs: handles multiline color-mix() and common CSS named colors', 
   const r2 = evaluateContrast('white', 'rebeccapurple');
   assert.ok(r2.wcagAA.normalText, `Expected AA pass on rebeccapurple, got ${r2.wcagRatio}`);
 });
+
+test('contrast.mjs: fixes oklch hue interpolation, transparent >100% normalization, hue modifiers, and multiline parsers', () => {
+  // Transparent > 100% sum normalizes proportionally: 80% / (80% + 80%) = 0.5
+  const over100A = parseColor('color-mix(in oklch, red 80%, transparent 80%)');
+  assert.ok(Math.abs(over100A.a - 0.5) < 1e-6, `Expected alpha 0.5, got ${over100A.a}`);
+  const over100B = parseColor('color-mix(in oklch, transparent 80%, red 80%)');
+  assert.ok(Math.abs(over100B.a - 0.5) < 1e-6, `Expected alpha 0.5, got ${over100B.a}`);
+
+  // Hue in oklch color-mix interpolates by un-premultiplied p2 (50% = halfway hue ~60deg, not pulled toward alpha=1 color)
+  const mixed = parseColor('color-mix(in oklch, oklch(0.65 0.12 20 / 0.2) 50%, oklch(0.65 0.12 100 / 1) 50%)');
+  const midHueRef = parseColor('oklch(0.65 0.12 60)');
+  assert.ok(Math.abs(mixed.r - midHueRef.r) < 0.02 && Math.abs(mixed.g - midHueRef.g) < 0.02, 'Hue must interpolate by p2, not alpha-premultiplied k2');
+
+  // Multiline rgb/hsl/oklab/oklch
+  assert.ok(parseColor('oklch(\n  0.47\n  0.145\n  255\n)').b > 0.5);
+  assert.ok(parseColor('oklab(\n  0.5\n  0\n  0\n)').r > 0.3);
+  assert.equal(parseColor('rgb(\n  255\n  0\n  0\n)').r, 1);
+  assert.equal(parseColor('hsl(\n  0\n  100%\n  50%\n)').r, 1);
+
+  // Explicit error for unsupported hue interpolation modifiers; shorter hue accepted
+  assert.ok(parseColor('color-mix(in oklch shorter hue, red, blue)').a === 1);
+  assert.throws(() => parseColor('color-mix(in oklch longer hue, red, blue)'), /Unsupported color-mix\(\) hue interpolation modifier/);
+  assert.throws(() => parseColor('color-mix(in oklch increasing hue, red, blue)'), /Unsupported color-mix\(\) hue interpolation modifier/);
+});

@@ -175,7 +175,7 @@ function mixColors(space, c1, w1, c2, w2) {
       let dH = h2 - h1;
       if (dH > Math.PI) dH -= 2 * Math.PI;
       if (dH < -Math.PI) dH += 2 * Math.PI;
-      H = h1 + dH * k2;
+      H = h1 + dH * p2;
     }
     a = C * Math.cos(H);
     b = C * Math.sin(H);
@@ -217,9 +217,16 @@ export function parseColor(input) {
     if (args.length !== 3 || !args[0].startsWith('in ')) {
       throw new Error(`Invalid color-mix(): ${input}`);
     }
-    const spaceToken = args[0].slice(3).trim().split(/\s+/)[0];
+    const spaceParts = args[0].slice(3).trim().split(/\s+/);
+    const spaceToken = spaceParts[0];
     if (!['srgb', 'oklab', 'oklch'].includes(spaceToken)) {
       throw new Error(`Unsupported color-mix() color space "${spaceToken}": ${input}`);
+    }
+    if (spaceParts.length > 1) {
+      const hueMod = spaceParts.slice(1).join(' ');
+      if (hueMod !== 'shorter hue') {
+        throw new Error(`Unsupported color-mix() hue interpolation modifier "${hueMod}": ${input}`);
+      }
     }
     const extractPct = (part) => {
       const m = part.match(/^(.*?)\s+([0-9.]+)%$/);
@@ -231,13 +238,24 @@ export function parseColor(input) {
     const p1 = extractPct(args[1]);
     const p2 = extractPct(args[2]);
 
+    const resolveTransparentWeight = (colorPct, transPct) => {
+      if (colorPct !== null && transPct !== null) {
+        const sum = colorPct + transPct;
+        if (sum <= 0) return 0;
+        return sum > 1 ? colorPct / sum : colorPct;
+      }
+      if (colorPct !== null) return colorPct;
+      if (transPct !== null) return 1 - transPct;
+      return 0.5;
+    };
+
     if (p2.colorStr === 'transparent') {
-      const weight = p1.pct !== null ? p1.pct : (p2.pct !== null ? 1 - p2.pct : 0.5);
+      const weight = resolveTransparentWeight(p1.pct, p2.pct);
       const base = parseColor(p1.colorStr);
       return { ...base, a: clamp01(base.a * clamp01(weight)) };
     }
     if (p1.colorStr === 'transparent') {
-      const weight = p2.pct !== null ? p2.pct : (p1.pct !== null ? 1 - p1.pct : 0.5);
+      const weight = resolveTransparentWeight(p2.pct, p1.pct);
       const base = parseColor(p2.colorStr);
       return { ...base, a: clamp01(base.a * clamp01(weight)) };
     }
@@ -263,7 +281,7 @@ export function parseColor(input) {
     throw new Error(`Invalid hex color: ${input}`);
   }
 
-  const rgbMatch = s.match(/^rgba?\((.+)\)$/);
+  const rgbMatch = s.match(/^rgba?\((.+)\)$/s);
   if (rgbMatch) {
     const [channels, alphaPart] = rgbMatch[1].split('/').map((x) => x.trim());
     const parts = channels.split(/[\s,]+/).filter(Boolean);
@@ -273,7 +291,7 @@ export function parseColor(input) {
     return { r: ch(parts[0]), g: ch(parts[1]), b: ch(parts[2]), a, outOfGamut: false };
   }
 
-  const hslMatch = s.match(/^hsla?\((.+)\)$/);
+  const hslMatch = s.match(/^hsla?\((.+)\)$/s);
   if (hslMatch) {
     const [channels, alphaPart] = hslMatch[1].split('/').map((x) => x.trim());
     const parts = channels.split(/[\s,]+/).filter(Boolean);
@@ -286,7 +304,7 @@ export function parseColor(input) {
     return { r, g, b, a, outOfGamut: false };
   }
 
-  const oklabMatch = s.match(/^oklab\((.+)\)$/);
+  const oklabMatch = s.match(/^oklab\((.+)\)$/s);
   if (oklabMatch) {
     const [labPart, alphaPart] = oklabMatch[1].split('/').map((x) => x.trim());
     const parts = labPart.split(/[\s,]+/).filter(Boolean);
@@ -298,7 +316,7 @@ export function parseColor(input) {
     return { r: rgb.r, g: rgb.g, b: rgb.b, a: parseAlpha(alphaPart), outOfGamut: rgb.outOfGamut };
   }
 
-  const oklchMatch = s.match(/^oklch\((.+)\)$/);
+  const oklchMatch = s.match(/^oklch\((.+)\)$/s);
   if (oklchMatch) {
     const [lchPart, alphaPart] = oklchMatch[1].split('/').map((x) => x.trim());
     const parts = lchPart.split(/[\s,]+/).filter(Boolean);
