@@ -1,6 +1,6 @@
 ---
 name: desu-layout
-description: Enforces web UI spatial architecture, non-linear spacing scales in px/rem, concentric radii, Gestalt grouping, responsive CSS Grid/Flexbox/Subgrid/Container Query layouts, elevation depth, hit-target sizing, and unbreakable overflow rules. Use when structuring web pages, app shells, card grids, spacing tokens, responsive breakpoints, shadows, or image containers. If a request is vague/buzzword-only, contradictory, or missing artifacts for an audit, load desu-ui first. Do not use for color math, font rules, or interactive ARIA behavior.
+description: Web UI spatial architecture: px/rem spacing scales, concentric radii, Gestalt grouping, CSS Grid/Subgrid/@container layouts, elevation, and hit targets. Use for page/card layout. Not for color or ARIA.
 metadata:
   suite: desu-ui
   version: "1.0.0"
@@ -8,7 +8,7 @@ metadata:
 
 # UI Layout, Spacing & Spatial Architecture Ruleset
 
-Apply these defaults unless an **explicit, tokenized design system** overrides them. **Input Gate:** If an audit request lacks concrete artifacts (code, tokens, or screenshot), or contains buzzword-only, contradictory, or accessibility-hostile demands, load **`desu-ui`**'s Taste Firewall first—never fabricate an audit or disable safety defaults. Always express layout dimensions in **CSS `px` or `rem`** (never print/iOS `pt`).
+Apply these defaults unless an **explicit, tokenized design system** overrides them. **Input Gate:** If artifacts are missing or demand is buzzword-only/hostile, load `desu-ui` first. Always express layout dimensions in **CSS `px` or `rem`** (never print/iOS `pt`).
 
 ## 1. Workflow, Density & Structural Tokens
 - **Design Sequence:** Structure a core feature in grayscale at mobile width (`~390–400px`) before designing the outer nav shell or scaling to desktop.

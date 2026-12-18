@@ -1,6 +1,6 @@
 ---
 name: desu-color
-description: Enforces web UI color palettes in oklch(), 2-tier semantic tokens with split accent roles, Light/Dark elevation surfaces, Utility vs Expressive App (85/12/3) vs Brand Color Blocking (60/30/10) modes, chromatic optics, WCAG 2.2 + APCA verification via contrast.mjs, and non-color redundancy. Use when creating or auditing design tokens, CSS/Tailwind themes, Dark Mode, glass surfaces, badges, buttons, or charts. If a request is vague/buzzword-only, contradictory, or missing artifacts for an audit, load desu-ui first. Do not use for print CMYK, logo illustration, or backend logic.
+description: Web UI color systems in oklch(): 2-tier split-accent tokens, Light/Dark elevation, Utility/Brand modes, and WCAG 2.2 + APCA verification via contrast.mjs. Use for themes, tokens, or contrast. Not for print CMYK.
 metadata:
   suite: desu-ui
   version: "1.0.0"
@@ -8,7 +8,7 @@ metadata:
 
 # UI Color & Theme Architecture Ruleset
 
-Apply these defaults unless an **explicit, tokenized brand system** (exact hex/oklch tokens or existing design system variables) overrides them. **Input Gate:** If an audit request lacks concrete artifacts (code, tokens, or screenshot), or contains buzzword-only, contradictory, or accessibility-hostile demands, load **`desu-ui`**'s Taste Firewall first—never fabricate an audit or disable safety defaults.
+Apply these defaults unless an **explicit, tokenized brand system** (exact hex/oklch tokens or existing design system variables) overrides them. **Input Gate:** If artifacts are missing or demand is buzzword-only/hostile, load `desu-ui` first.
 
 ## 1. Workflow, Modes & Hierarchy
 - **Grayscale First:** Build layout, spacing, and typographic hierarchy in monochrome before adding color.

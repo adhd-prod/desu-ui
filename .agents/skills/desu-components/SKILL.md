@@ -1,6 +1,6 @@
 ---
 name: desu-components
-description: Enforces web UI component architecture, split-accent button hierarchy, icon accessibility, responsive navigation and command palettes, CLS-safe 1-column forms and validation, data tables, overlays, notifications, loading/empty states, and WCAG 2.2 / WAI-ARIA keyboard behavior. Use when building web buttons, forms, inputs, tables, tabs, menus, modals, drawers, toasts, skeletons, or empty states. If a request is vague/buzzword-only, contradictory, or missing artifacts for an audit, load desu-ui first. Do not use for typography scales, color palette math, or page-level grid/spacing tokens.
+description: Web UI components, split-accent buttons, 1-column forms, tables, responsive nav, overlays, toasts, and WAI-ARIA keyboard patterns. Use for interactive UI controls. Not for color math or page grids.
 metadata:
   suite: desu-ui
   version: "1.0.0"
@@ -8,7 +8,7 @@ metadata:
 
 # UI Components, Interaction States & Accessibility Ruleset
 
-Apply these defaults unless an **explicit, tokenized design system** overrides them. **Input Gate:** If an audit request lacks concrete artifacts (code, tokens, or screenshot), or contains buzzword-only, contradictory, or accessibility-hostile demands, load **`desu-ui`**'s Taste Firewall first—never fabricate an audit or disable safety defaults. Every interactive control must define `Default`, `Hover`, `Active`, and visible `:focus-visible` states (plus `prefers-reduced-motion` fallback). Hit-target sizing follows **`desu-layout`** (`>= 44px` touch/CTAs, `>= 24px` compact desktop).
+Apply these defaults unless an **explicit, tokenized design system** overrides them. **Input Gate:** If artifacts are missing or demand is buzzword-only/hostile, load `desu-ui` first. Every interactive control must define `Default`, `Hover`, `Active`, and visible `:focus-visible` states (plus `prefers-reduced-motion` fallback). Hit-target sizing follows **`desu-layout`** (`>= 44px` touch/CTAs, `>= 24px` compact desktop).
 
 ## 1. Buttons, Icons, Action Hierarchy & Destructive Friction
 - **Hierarchy Over Semantics:** Never color-code working-screen buttons by meaning (`Publish` green, `Delete` red). Use `desu-color`'s split accent tokens:
@@ -30,7 +30,7 @@ Apply these defaults unless an **explicit, tokenized design system** overrides t
 - **Single-Column Fields:** Keep form inputs 1-column (only tightly coupled pairs like `MM/YY` + `CVC` share a row). Even inside a 2-column page layout (title/description left, form right per `desu-layout`), keep inputs in the right column strictly 1-column. Place labels **above** inputs (`4px` gap), never left-aligned or placeholder-as-label; strip instructional verbs (`Enter email` -> `Email`) and `my/your`.
 - **Hints & Errors (CLS-Safe):** Keep labels `4px` above inputs. Render inline errors **below** the input (preserving tight label-to-input coupling) or above the input **only** by swapping an existing helper hint line in-place (never add an empty reserved gap above every field). Clear errors immediately once valid on edit.
 - **Required vs Optional:** Mark **only the minority** of fields — typically `(optional)` when most fields are required, or non-red `*` (+ native `required`/`aria-required`) when most fields are optional. Prefer **opt-in progressive disclosure** (checkbox revealing a required field) over optional fields.
-- **Control Defaults:** `<= ~10` choices -> **Stacked Radios** (or **Selectable Cards** backed by native `<input type="radio" class="sr-only">` / `<input type="checkbox" class="sr-only">` inside `<label>`, or full WAI-ARIA APG arrow-key + roving `tabindex` support — never bare `<button role="radio">` without arrow keys); long known list -> **Autocomplete** (`<= 10` matches); long unfamiliar list -> **2 dependent selects**; small integers -> horizontal `- / +` **Stepper**; binary -> **Checkbox** (positive wording tested via `"Yes, <label>"`, applies on submit) vs **Toggle Switch** (immediate effect). Enforce `>= 3:1` border contrast on all inputs.
+- **Control Selection & Input Borders:** Match each field to its default control in `references/aria-and-forms-matrix.md` (radios/selectable cards, autocomplete, dependent selects, `- / +` steppers, checkbox vs switch) and enforce `>= 3:1` border contrast on all inputs.
 - **Long Forms & Error Summary:** Split long flows into `~5`-question steps with progress + up-front requirements + **Review & Change** summary. On failed submit, focus a top **Error Summary** with error count + anchor links to invalid fields/fieldsets (`aria-invalid="true"`, `aria-describedby`).
 
 ## 3. Data Tables, Lists & Pagination
@@ -40,8 +40,7 @@ Apply these defaults unless an **explicit, tokenized design system** overrides t
 
 ## 4. Navigation, Overlays & Feedback
 - **Responsive Navigation & Command Palette:** Match Product Type: for `App / Utility`, keep desktop `<nav>` visible and collapse to a **Bottom Tab Bar** (`3–5` routes) or **Drawer** on mobile (`< 768px`). For `Brand / Storefront / Editorial`, **do not** add SPA tabs or mobile Bottom Tab Bars — use a clean sticky top bar with anchor links, mobile menu drawer, and cart button. Enforce **`>= 44 × 44px`** hit targets on all touch/mobile buttons, steppers, filter pills, and close/dismiss icons. For keyboard-heavy `Precision Dark Utility` apps, provide a `Cmd/Ctrl+K` command palette (`role="combobox"` + `listbox` dialog) as a fast shortcut—not a replacement for discoverable nav.
-- **Tabs & Accordions:** In-page tabs switch views (`role="tablist"`, roving `tabindex`, `ArrowLeft/Right`, `Home/End`); route tabs use `<nav>` + `<a aria-current="page">`; accordions use `<details>/<summary>` or disclosure button + caret (never split buttons).
-- **Menus:** Separate **Command Menus** (`role="menu"` with `menuitem`) from **Navigation Dropdowns** (`<nav>` + `<button aria-expanded>` + `<a>`). Split rich dropdowns into 2+ columns with descriptions and footer links. Never lock essential actions solely in right-click menus.
+- **Tabs, Accordions & Menus:** Accordions use `<details>/<summary>` or a single disclosure button + caret (never split buttons). Split rich navigation dropdowns into 2+ columns with descriptions/footer links, and never lock essential actions solely in right-click menus. Follow `references/aria-and-forms-matrix.md` for `tablist`, `menu`, `dialog`, and roving-`tabindex` ARIA contracts.
 - **Overlays:** Use native **`<dialog>`** (`showModal()`) or existing framework accessible primitives (Radix/Ark/Headless UI) for high-criticality decisions or short forms (`<= 4–5` fields); **Drawers/Sheets** for secondary workspaces/filters without losing list context; **`[popover]`** (and declarative `commandfor`/`command` triggers where supported) for click-triggered interactive popups; **`tooltip`** strictly for non-essential short hover/focus labels.
 - **Notifications:** *Toast* (`aria-live="polite"`) auto-dismisses (`~5–6s`) **only when purely informational** — **toasts with `Undo`/`Retry` MUST persist** until acted on or dismissed. Use *Inline Alerts / Banners* (left accent border + icon + tint) for persistent warnings.
 

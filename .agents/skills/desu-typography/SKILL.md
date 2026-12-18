@@ -1,6 +1,6 @@
 ---
 name: desu-typography
-description: Enforces production web UI typography, type scale, spacing, readability, tabular data formatting, and Tier-3 micro-typography rules. Use when designing, building, auditing, or refactoring web UI screens, CSS typography, design system type tokens, editorial layouts, data tables, or interface copy. If a request is vague/buzzword-only, contradictory, or missing artifacts for an audit, load desu-ui first. Do not use for print prepress, logo lettering, or backend logic.
+description: Web UI typography: type scales, font pairing, line-height, 52ch–62ch measure, dark-mode halation, tabular data formatting, and microcopy. Use for CSS type systems or tables. Not for print prepress.
 metadata:
   suite: desu-ui
   version: "1.0.0"
@@ -8,7 +8,7 @@ metadata:
 
 # UI & Web Typography Ruleset
 
-Apply these defaults unless an **explicit, tokenized brand system** overrides them. **Input Gate:** If an audit request lacks concrete artifacts (code, tokens, or screenshot), or contains buzzword-only, contradictory, or accessibility-hostile demands, load **`desu-ui`**'s Taste Firewall first—never fabricate an audit or disable safety defaults. Color contrast, scrim overlays, and pure `#000`/`#FFF` bans are governed by **`desu-color`** (verify via `desu-color/scripts/contrast.mjs`).
+Apply these defaults unless an **explicit, tokenized brand system** overrides them. **Input Gate:** If artifacts are missing or demand is buzzword-only/hostile, load `desu-ui` first. Color contrast, scrim overlays, and pure `#000`/`#FFF` bans are governed by **`desu-color`** (verify via `desu-color/scripts/contrast.mjs`).
 
 ## 1. Font Selection & Pairing
 - **App / Utility Baseline:** Default to 1 clean sans-serif with tall `x-height`, open apertures, and unambiguous glyphs (`1/I/l`, `0/O`, `B/8`, `p/q`).

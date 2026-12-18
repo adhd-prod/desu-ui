@@ -1,6 +1,6 @@
 ---
 name: desu-ui
-description: Lead Web UI Art Director, Taste Firewall, Pipeline Orchestrator, Motion Engineer, and Strict Design/Code Auditor for the desu-* suite. Orchestrates desu-layout, desu-typography, desu-components, and desu-color, translates vague aesthetic buzzwords into oklch budgets, handles broken/contradictory/a11y-hostile inputs, composes 2 orthogonal axes (Product Type x Material Direction), Brand-Swap Test, Utility 85/12/3 vs Brand 60/30/10 Color Blocking, GPU motion craft, and P0/P1/P2 audits. Use when designing new web screens/products, scoping a UI brief, refining visual direction and motion, or auditing existing web UI screenshots/code. Do not use for native iOS/Android, print, or backend-only tasks.
+description: Web UI art direction, taste firewall, skill orchestration, GPU motion, and P0/P1/P2 design/code audits. Use for web screens, design systems, visual direction, or UI audits. Not for native mobile, print, or backend.
 metadata:
   suite: desu-ui
   version: "1.0.0"
