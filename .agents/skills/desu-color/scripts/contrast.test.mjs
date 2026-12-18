@@ -62,71 +62,88 @@ test('contrast.mjs: handles oklab, oklch none, named colors, 2-color color-mix, 
   assert.throws(() => parseColor('#zzzzzz'), /Invalid hex color/);
 });
 
-test('oklch-tokens-template.css: Light & Dark tokens pass WCAG 2.2 AA, 1.4.11 button boundaries, APCA, and sRGB gamut', () => {
+test('oklch-tokens-template.css: Light & Dark tokens pass WCAG 2.2 AA, 1.4.11 boundaries, APCA, color-scheme, elevation & colorblind checks', () => {
   const cssPath = join(__dirname, '../references/oklch-tokens-template.css');
   const css = readFileSync(cssPath, 'utf8');
   assert.ok(!css.includes('oklch(1.0 0 0)') && !css.includes('#000000') && !css.includes('#ffffff'));
+  assert.match(css, /:root\s*\{[\s\S]*?color-scheme:\s*light;/, 'Missing color-scheme: light in :root');
+  assert.match(css, /\[data-theme="dark"\]\s*\{[\s\S]*?color-scheme:\s*dark;/, 'Missing color-scheme: dark in [data-theme="dark"]');
 
   const light = parseCssVars(css, ':root');
   const dark = { ...light, ...parseCssVars(css, '[data-theme="dark"]') };
   const resolve = (vars, name) => resolveVars(vars[name], vars);
+  const extractL = (val) => {
+    const m = val.match(/oklch\(\s*([0-9.]+)/);
+    assert.ok(m, `Expected oklch() in ${val}`);
+    return parseFloat(m[1]);
+  };
 
-  const lightTextPairs = [
-    ['--text-strong', '--bg-base'],
-    ['--text-weak', '--bg-base'],
-    ['--on-accent', '--accent-fill'],
-    ['--accent-text', '--bg-base'],
-    ['--accent-text', '--bg-raised'],
-    ['--accent-text', '--accent-surface', '--bg-base'],
-    ['--status-error-text', '--status-error-fill', '--bg-base'],
-    ['--status-warning-text', '--status-warning-fill', '--bg-base'],
-    ['--status-success-text', '--status-success-fill', '--bg-base']
-  ];
+  // Distinct light elevation step (--bg-overlay vs --bg-raised >= 0.010) and dark sunken/base separation (>= 0.04)
+  assert.ok(extractL(light['--bg-overlay']) - extractL(light['--bg-raised']) >= 0.01 - 1e-9, 'Light overlay/raised step too small');
+  assert.ok(extractL(dark['--bg-base']) - extractL(dark['--bg-sunken']) >= 0.04 - 1e-9, 'Dark base/sunken step too small');
 
-  for (const [fg, bg, canvas] of lightTextPairs) {
-    const r = evaluateContrast(resolve(light, fg), resolve(light, bg), canvas ? resolve(light, canvas) : undefined);
-    assert.ok(r.wcagAA.normalText, `Light ${fg} on ${bg} failed WCAG AA: ${r.wcagRatio}`);
-    assert.ok(r.apcaTargets.uiLabel60, `Light ${fg} on ${bg} failed APCA uiLabel60: ${r.apcaLc}`);
-    assert.deepEqual(r.warnings, [], `Light ${fg} on ${bg} warnings: ${r.warnings}`);
+  // Status lightness separation >= 0.06 for colorblind distinction
+  for (const [mode, vars] of [['Light', light], ['Dark', dark]]) {
+    const ls = [
+      extractL(vars['--status-error-text']),
+      extractL(vars['--status-warning-text']),
+      extractL(vars['--status-success-text'])
+    ].sort((a, b) => a - b);
+    assert.ok(ls[1] - ls[0] >= 0.06 - 1e-9 && ls[2] - ls[1] >= 0.06 - 1e-9, `${mode} status L values too close: ${ls.join(', ')}`);
   }
 
-  for (const [fg, bg] of [
-    ['--stroke-strong', '--bg-base'],
-    ['--accent-fill', '--bg-base']
-  ]) {
-    const r = evaluateContrast(resolve(light, fg), resolve(light, bg));
-    assert.ok(r.wcagAA.largeOrUI, `Light ${fg} vs ${bg} failed WCAG 1.4.11 (3:1): ${r.wcagRatio}`);
-    assert.ok(r.apcaTargets.displayOrControl45, `Light ${fg} vs ${bg} failed APCA 45: ${r.apcaLc}`);
-    assert.deepEqual(r.warnings, [], `Light ${fg} vs ${bg} warnings: ${r.warnings}`);
+  const lightSurfaces = ['--bg-sunken', '--bg-base', '--bg-raised', '--bg-overlay'];
+  for (const surf of lightSurfaces) {
+    for (const [fg, bg, canvas] of [
+      ['--text-strong', surf],
+      ['--text-weak', surf],
+      ['--accent-text', surf],
+      ['--accent-text', '--accent-surface', surf],
+      ['--status-error-text', '--status-error-fill', surf],
+      ['--status-warning-text', '--status-warning-fill', surf],
+      ['--status-success-text', '--status-success-fill', surf]
+    ]) {
+      const r = evaluateContrast(resolve(light, fg), resolve(light, bg), canvas ? resolve(light, canvas) : undefined);
+      assert.ok(r.wcagAA.normalText, `Light ${fg} on ${bg}/${canvas || ''} failed WCAG AA: ${r.wcagRatio}`);
+      assert.ok(r.apcaTargets.uiLabel60, `Light ${fg} on ${bg}/${canvas || ''} failed APCA uiLabel60: ${r.apcaLc}`);
+      assert.deepEqual(r.warnings, [], `Light ${fg} on ${bg}/${canvas || ''} warnings: ${r.warnings}`);
+    }
+    for (const fg of ['--stroke-strong', '--accent-fill']) {
+      const r = evaluateContrast(resolve(light, fg), resolve(light, surf));
+      assert.ok(r.wcagAA.largeOrUI, `Light ${fg} vs ${surf} failed WCAG 1.4.11 (3:1): ${r.wcagRatio}`);
+      assert.ok(r.apcaTargets.displayOrControl45, `Light ${fg} vs ${surf} failed APCA 45: ${r.apcaLc}`);
+      assert.deepEqual(r.warnings, [], `Light ${fg} vs ${surf} warnings: ${r.warnings}`);
+    }
   }
+  const lightOnAccent = evaluateContrast(resolve(light, '--on-accent'), resolve(light, '--accent-fill'));
+  assert.ok(lightOnAccent.wcagAA.normalText && lightOnAccent.apcaTargets.uiLabel60 && lightOnAccent.warnings.length === 0);
 
-  const darkTextPairs = [
-    ['--text-strong', '--bg-overlay'],
-    ['--text-weak', '--bg-overlay'],
-    ['--on-accent', '--accent-fill'],
-    ['--accent-text', '--bg-overlay'],
-    ['--accent-text', '--accent-surface', '--bg-overlay'],
-    ['--status-error-text', '--status-error-fill', '--bg-overlay'],
-    ['--status-warning-text', '--status-warning-fill', '--bg-overlay'],
-    ['--status-success-text', '--status-success-fill', '--bg-overlay']
-  ];
-
-  for (const [fg, bg, canvas] of darkTextPairs) {
-    const r = evaluateContrast(resolve(dark, fg), resolve(dark, bg), canvas ? resolve(dark, canvas) : undefined);
-    assert.ok(r.wcagAA.normalText, `Dark ${fg} on ${bg} failed WCAG AA: ${r.wcagRatio}`);
-    assert.ok(r.apcaTargets.uiLabel60, `Dark ${fg} on ${bg} failed APCA uiLabel60: ${r.apcaLc}`);
-    assert.deepEqual(r.warnings, [], `Dark ${fg} on ${bg} warnings: ${r.warnings}`);
+  // Dark tokens verified across ALL dark surfaces (sunken, base, raised, overlay)
+  const darkSurfaces = ['--bg-sunken', '--bg-base', '--bg-raised', '--bg-overlay'];
+  for (const surf of darkSurfaces) {
+    for (const [fg, bg, canvas] of [
+      ['--text-strong', surf],
+      ['--text-weak', surf],
+      ['--accent-text', surf],
+      ['--accent-text', '--accent-surface', surf],
+      ['--status-error-text', '--status-error-fill', surf],
+      ['--status-warning-text', '--status-warning-fill', surf],
+      ['--status-success-text', '--status-success-fill', surf]
+    ]) {
+      const r = evaluateContrast(resolve(dark, fg), resolve(dark, bg), canvas ? resolve(dark, canvas) : undefined);
+      assert.ok(r.wcagAA.normalText, `Dark ${fg} on ${bg}/${canvas || ''} failed WCAG AA: ${r.wcagRatio}`);
+      assert.ok(r.apcaTargets.uiLabel60, `Dark ${fg} on ${bg}/${canvas || ''} failed APCA uiLabel60: ${r.apcaLc}`);
+      assert.deepEqual(r.warnings, [], `Dark ${fg} on ${bg}/${canvas || ''} warnings: ${r.warnings}`);
+    }
+    for (const fg of ['--stroke-strong', '--accent-fill']) {
+      const r = evaluateContrast(resolve(dark, fg), resolve(dark, surf));
+      assert.ok(r.wcagAA.largeOrUI, `Dark ${fg} vs ${surf} failed WCAG 1.4.11 (3:1): ${r.wcagRatio}`);
+      assert.ok(r.apcaTargets.displayOrControl45, `Dark ${fg} vs ${surf} failed APCA 45: ${r.apcaLc}`);
+      assert.deepEqual(r.warnings, [], `Dark ${fg} vs ${surf} warnings: ${r.warnings}`);
+    }
   }
-
-  for (const [fg, bg] of [
-    ['--stroke-strong', '--bg-overlay'],
-    ['--accent-fill', '--bg-overlay']
-  ]) {
-    const r = evaluateContrast(resolve(dark, fg), resolve(dark, bg));
-    assert.ok(r.wcagAA.largeOrUI, `Dark ${fg} vs ${bg} failed WCAG 1.4.11 (3:1): ${r.wcagRatio}`);
-    assert.ok(r.apcaTargets.displayOrControl45, `Dark ${fg} vs ${bg} failed APCA 45: ${r.apcaLc}`);
-    assert.deepEqual(r.warnings, [], `Dark ${fg} vs ${bg} warnings: ${r.warnings}`);
-  }
+  const darkOnAccent = evaluateContrast(resolve(dark, '--on-accent'), resolve(dark, '--accent-fill'));
+  assert.ok(darkOnAccent.wcagAA.normalText && darkOnAccent.apcaTargets.uiLabel60 && darkOnAccent.warnings.length === 0);
 });
 
 test('2-Axis Material Direction palettes (Brand 60/30/10, High-Luminance Yellow, Spatial Glass, Mineral & Obsidian) pass WCAG & APCA', () => {
