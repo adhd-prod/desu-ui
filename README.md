@@ -21,7 +21,13 @@ Most UI agent prompts fail in two opposite ways: either they offer vague tips th
 
 ## Install
 
-Copy `.agents/skills` into your repository (or your agent's skills directory such as `.claude/skills`):
+Install directly with the Skills CLI:
+
+```bash
+npx skills add adhd-prod/desu-ui
+```
+
+Or copy `.agents/skills` into your repository (or your agent's skills directory such as `.claude/skills`):
 
 ```bash
 mkdir -p /path/to/your-repo/.agents && cp -r .agents/skills /path/to/your-repo/.agents/
