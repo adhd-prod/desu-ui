@@ -12,7 +12,7 @@ Apply these defaults unless an **explicit, tokenized brand system** overrides th
 
 ## 1. Font Selection & Pairing
 - **App / Utility Baseline:** Default to 1 clean sans-serif with tall `x-height`, open apertures, and unambiguous glyphs (`1/I/l`, `0/O`, `B/8`, `p/q`).
-- **Brand / Storefront / Editorial Pairing (Anti-Inter-Monoculture):** Do **not** use plain `Inter` alone for consumer brands or shops. Pair a distinctive **Display typeface** (editorial serif, expressive rounded/wide/craft grotesque, or high-contrast display face) for `h1–h2` with a crisp UI sans-serif for body/prices/controls, achieving **`>= 3×` scale contrast** between hero display (`52–84px`) and body (`16–18px`).
+- **Brand / Storefront / Editorial Pairing (Anti-Inter-Monoculture):** Avoid defaulting to bare `Inter` alone on consumer brands or shops unless brand guidelines require it. Pair a distinctive **Display typeface** (editorial serif, expressive rounded/wide/craft grotesque, or high-contrast display face) for `h1–h2` with a crisp UI sans-serif for body/prices/controls, achieving **`>= 3×` scale contrast** between hero display (`52–84px`) and body (`16–18px`).
 - **Weight Budget:** Stick to 2–3 active weights (`400`, `500`/`600`, `700`). Never use `100–300` (Thin/Light) below `24px` — thin strokes lose legibility even when passing contrast math.
 - **Pairing (Max 2 Typefaces):** Start with the dominant role (body for apps, display for marketing). Pair contrasting faces sharing structural DNA (`x-height` / proportions) or use one superfamily. Never mix two fonts inside one paragraph.
 - **UI & Interactive States:** Prefer **Uniwidth (multiplexed)** fonts where hover/active weight changes must not shift layout; prefer **Variable Fonts** (`wght`, `opsz`); never shrink display-only faces into body text.
@@ -23,7 +23,7 @@ Apply these defaults unless an **explicit, tokenized brand system** overrides th
 - **Body Baseline:** Dense web apps/dashboards: `14px–16px`; long-form reading/editorial/marketing: `18px` (`16px–20px` range).
 - **Modular Scale Ratios:**
   - Dense UI / apps: `1.125`–`1.200`; Marketing / landing pages: `1.250`–`1.500` (avoid `1.618` in UI). Tighten ratio on mobile viewports.
-- **Units & Rhythm:** Round `font-size` to whole pixels. Declare CSS `line-height` as **unitless** numbers, aligning common combinations to a `4px` step where practical (`16/24`, `20/28`, `24/32`, `32/40`). Match mixed fonts by `x-height`, not raw pixel equality. Limit screens to 2–3 heading levels.
+- **Units & Rhythm:** Round `font-size` to whole pixels, expressed in `rem`. Declare CSS `line-height` as **unitless** numbers, aligning common combinations to a `4px` step where practical (`16/24`, `20/28`, `24/32`, `32/40`). Match mixed fonts by `x-height`, not raw pixel equality. Limit screens to 2–3 heading levels.
 
 ## 3. Line Height, Measure, Tracking & Alignment
 - **Line Height (Inverse to Size):**
@@ -51,10 +51,10 @@ Apply these defaults unless an **explicit, tokenized brand system** overrides th
   - Enable `font-variant-numeric: tabular-nums lining-nums` across tables, prices, timers, and counters (reserve `oldstyle-nums` for editorial prose).
   - **Right-align** numeric quantities, counts, percentages, and currencies (consistent thousands separators, consistent decimals, leading zero `0.49`).
   - **Left-align** dates, nominal IDs, account/order codes, and phone strings.
-  - Keep tables borderless by default without zebra striping (`vertical >= horizontal` cell padding; thin `1px` row dividers only if scanning needs help).
+  - Keep tables borderless by default without zebra striping (`horizontal >= vertical` cell padding, e.g. `10px 16px`; thin `1px` row dividers only if scanning needs help).
 
 ## 5. UI Microcopy Discipline
-- Use **Sentence case** everywhere (avoid Title Case). Keep UI copy `< 20` words, active voice, front-loaded, without trailing periods on single-clause UI strings.
+- Use **Sentence case** as the default for UI controls (use Title Case only when brand or platform conventions require it). Keep UI copy `< 20` words, active voice, front-loaded, without trailing periods on single-clause UI strings.
 - Keep inline prose links underlined; button/link labels must make sense out of context (`Verb + Noun`, never `"Click here"`/`"Learn more"`).
 
 ## 6. Tier-3 Micro-Typography Polish (Apply After Core Hierarchy Locks)

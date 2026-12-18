@@ -18,7 +18,7 @@ Apply these defaults unless an **explicit, tokenized design system** overrides t
   - `Spacious` (marketing/editorial): wide section breaks (`64–128px`).
 - **Non-Linear Spacing Scale (`>= 25%` step delta):** `4, 8 (XS), 12, 16 (S), 24 (M), 32 (L), 48 (XL), 64, 80/96 (XXL), 128px`. When torn between two adjacent tokens, pick the larger one.
 - **Concentric Border Radius Formula:** Pick one cohesive outer radius personality (`0px` sharp, or `12–24px` rounded) and compute every nested child radius mathematically so corners share the same center:
-  `R_inner = max(4px, R_outer - padding)` (never slap `24px` or `32px` uniformly on both cards and inner buttons).
+  `If R_outer === 0 -> R_inner = 0; otherwise R_inner = max(4px, R_outer - padding)` (never slap `24px` or `32px` uniformly on both cards and inner buttons).
 
 ## 2. Grouping, Borders & Hierarchy
 - **Outer > Inner Spacing Rule:** Without borders, **outer spacing around any group MUST visibly exceed inner spacing inside it** (e.g., `8px` metadata -> `24px` card padding -> `32px` grid gap -> `80px` section break).
@@ -52,21 +52,21 @@ Apply these defaults unless an **explicit, tokenized design system** overrides t
 - **Media & Icons:** Reserve media slots with CSS **`aspect-ratio`** + `object-fit: cover` to prevent CLS. Prevent rectangular editorial photos from bleeding into light cards with a subtle **`inset 0 0 0 1px oklch(0.18 0.015 255 / 0.10)`** hairline (omit the hairline for isolated white-background e-commerce cutouts placed on a `#FFFFFF` card surface). Enclose `16–24px` icons inside `40–48px` tinted badges rather than upscaling strokes. Give image containers a `--bg-sunken` background fallback and meaningful `alt` text so slow or failed media loads never collapse or flash empty space.
 - **Modern CSS Guardrails:**
   - Use **logical properties** (`margin-inline`, `padding-block`, `inset-inline-start`).
-  - Use **`100dvh` / `100svh`** instead of `100vh` and respect **`env(safe-area-inset-*)`**.
+  - Use **`100svh`** for static hero sections (prevents mobile URL-bar jump) and **`100dvh`** for fullscreen app shells/drawers instead of `100vh`; respect **`env(safe-area-inset-*)`**.
   - Add **`scrollbar-gutter: stable`** on primary scroll containers and **`scroll-margin-top`** on anchor targets under sticky headers.
 
 ## 5. Ergonomics & Unbreakable Edge Cases
 - **Targets & Spacing (Single Source of Truth for `desu-ui`):**
   - **Touch / Mobile / Primary CTAs:** minimum **`44 × 44px`** (`48px` ideal for mobile primary CTAs & numeric steppers), `>= 8px` gaps.
   - **Desktop Fine-Pointer / `Compact` Density (Tables, Dense Toolbars):** minimum **`24 × 24px`** per WCAG 2.2 SC 2.5.8 (`28–36px` comfortable compact rows) with adequate spacing so adjacent `24px` exclusion circles never overlap.
-- **Placement & Overflow:** Left-align desktop workspace CTAs (screen magnifier safety); stack full-width CTAs at bottom thumb reach on mobile; place drawer close (`X`) near trigger origin; peek off-screen horizontal card edges; wrap (`flex-wrap`, `min-width: 0`) or apply **middle truncation** (`Report...2026.pdf`).
+- **Placement & Overflow:** Left-align desktop workspace CTAs (screen magnifier safety); stack full-width CTAs at bottom thumb reach on mobile; place drawer close (`X`) near trigger origin; peek off-screen horizontal card edges; wrap (`flex-wrap`, `min-width: 0`, `overflow-wrap: anywhere`) or apply **middle truncation** (`Report...2026.pdf`).
 
 ## 6. Tier-3 Craft Polish (Apply After Core Layout Locks)
 - Hold one straight left edge across text and icon+text rows; align mixed font sizes by **`baseline`**; never mix `left`, `center`, and `right` alignment inside one card.
-- Optically center asymmetric icons (play triangles, chevrons, stars) by visual weight; give circles/triangles slightly larger bounds than adjacent squares; shave `2–4px` off padding on the icon side of icon+label buttons.
+- Optically center asymmetric icons (play triangles, chevrons, stars) by visual weight; give circles/triangles slightly larger bounds than adjacent squares; shave `2–4px` off padding on the icon side of icon+label buttons (or use `text-box: trim-both cap alphabetic` where supported for optical text centering).
 - Use intentional overlap sparingly (focal cards crossing section seams, stacked avatars with `3–4px` surface-matched border).
 
 ## 7. Pre-Output Verification Checklist
 1. Dimensions use CSS `px`/`rem`; sidebars fixed + `flex: 1`; cards/forms use `max-width`; grids use `auto-fit` + `subgrid` + `@container`.
-2. Concentric radii (`R_inner = max(4px, R_outer - padding)`); outer group gaps > inner gaps; Squint Check passes.
-3. `aspect-ratio` + `--bg-sunken` image fallback, `100dvh`/`100svh`, `scrollbar-gutter: stable`, `scroll-margin-top`, `min-width: 0`, and context-appropriate hit targets (`>= 44px` touch / `>= 24px` compact desktop).
+2. Concentric radii (`R_outer === 0 -> 0; else max(4px, R_outer - padding)`); outer group gaps > inner gaps; Squint Check passes.
+3. `aspect-ratio` + `--bg-sunken` image fallback, `100svh` (heroes) / `100dvh` (app shells), `scrollbar-gutter: stable`, `scroll-margin-top`, `min-width: 0` + `overflow-wrap: anywhere`, and context-appropriate hit targets (`>= 44px` touch / `>= 24px` compact desktop).

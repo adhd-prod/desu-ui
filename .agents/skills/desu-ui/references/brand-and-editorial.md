@@ -6,8 +6,8 @@ Load this single reference for **Brand, Storefront, Entertainment, Media, and Ed
 1. **Product Voice (3–4 Tactile Adjectives):** Name 3–4 concrete sensory traits specific to the subject (e.g., *crunchy, sunlit, creamy, bold*). Ban empty fluff (*modern, clean, sleek, minimal, dynamic, professional, user-centric*). If a generic B&W SaaS grid could pass your 4 adjectives, rewrite them.
 2. **Visual Territory & Anti-Cliché:** Avoid overcrowded category defaults (IT = dark-blue neon, eco = lime leaf). Derive hues and textures from the physical materials of the product unless a tokenized brand palette overrides.
 3. **One Unexpected Reference + Authentic Details:** Anchor the layout in a real-world medium or tactile reference (e.g., craft packaging, vinyl sleeve, print menu, receipt) and include **1–2 authentic domain details** (batch stamp, printed spec/nutrition block, weight mark, edition code) instead of generic icon circles.
-4. **One Concrete CSS Constant:** Express personality in geometry — pick one consistent structural signature (e.g., a distinct organic arch/card radius, crisp `1.5px` ink rules, or a recurring diagonal/wave cut).
-5. **Expression Cap (Anti-Christmas-Tree Rule):** Pick **1–2 signature visual moves per page** (e.g., seamless color-blocked wave + 1 contrasting anomaly card, OR an asymmetric Golden-Ratio spotlight + oversized display numerals). Never stack every CSS trick onto one screen — if the technique shouts louder than the product, strip it back.
+4. **One Concrete CSS Constant:** Express personality in geometry — pick one consistent structural signature (e.g., a distinct organic arch/card radius, crisp `1.5px` ink rules, or an asymmetric editorial offset).
+5. **Expression Cap (Anti-Christmas-Tree Rule):** Pick **1–2 signature visual moves per page** (e.g., organic arch photo mask + 1 contrasting anomaly card, OR an asymmetric Golden-Ratio spotlight + oversized display numerals). Never stack every CSS trick onto one screen — if the technique shouts louder than the product, strip it back.
 
 ## 2. Color Blocking & Screen Optics (`OKLCH`)
 - **Intrinsic Lightness:** Pure hues peak at very different `OKLCH` lightness (`L`): Yellow ~`0.85–0.90`, Orange ~`0.70–0.75`, Red/Green ~`0.55–0.65`, Blue/Violet ~`0.38–0.50`. Never swap hues at a fixed `L` — darkening pure yellow turns it muddy olive; switching a theme from violet to yellow requires inverting the light-dark hierarchy (e.g., dark ink `--on-accent` on yellow buttons).
@@ -17,7 +17,8 @@ Load this single reference for **Brand, Storefront, Entertainment, Media, and Ed
   - The same raw hex/token on a light band and a deep brand band reads as two different shades — adjust `L`/`C` subtly across contrasting bands when visual match matters.
   - Adjacent colors with identical `L` dissolve their seam (avoid on buttons/cards).
   - **Color Groups Stronger Than Shape:** Never paint a static decorative badge in `--accent-fill` — users will visually link it to the Primary CTA.
-  - Avoid cold blue/cyan tints or overlays on food photography (kills appetite).
+  - **OLED / Media-Player Exception:** Pure `#000000` is allowed for fullscreen video/cinema letterboxes and true-black OLED media surfaces.
+  - **Visual Audit Mode (screenshot/asset review only):** Flag cold blue/cyan tints or overlays on food photography (kills appetite).
 
 ## 3. Editorial Composition & Non-Boilerplate Grids
 - **Ban Jumbotron Boilerplate:** Avoid *centered headline + full-width banner + 4 equal icon cards*. Give the primary product or story the **physically largest grid area**.
@@ -27,9 +28,9 @@ Load this single reference for **Brand, Storefront, Entertainment, Media, and Ed
   - **Structural Alignment:** Align elements cleanly on clear vertical/horizontal axes OR offset them decisively — tiny accidental off-center shifts look like broken CSS.
   - Create controlled editorial overlap using shared CSS Grid `grid-column`/`grid-row` spans + `z-index` (never fragile `position: absolute`).
 - **Imagery & Organic Shapes:**
-  - **Eyeline Direction:** Faces, gazes, and strong photo diagonals should point *into* the headline or CTA, never off-screen away from it.
+  - **Eyeline Direction (Visual Audit Mode — screenshot review only):** Flag faces, gazes, or strong photo diagonals pointing off-screen away from the headline or CTA.
   - Re-crop hero imagery per breakpoint (`object-position` / `<picture>`) so mobile keeps visual weight.
-  - Break monotonous rectangles selectively with seamless inline SVG wave dividers (placed inside the gradient band so no horizontal seam appears), organic arch/capsule masks, or `clip-path: polygon()` / `shape-outside` (never squeeze wrapped text to 1–2 words per line).
+  - Break monotonous rectangles selectively with organic arch/capsule masks, asymmetric color-blocked sections, or `clip-path: polygon()` / `shape-outside` (never squeeze wrapped text to 1–2 words per line).
 - **Narrative Scroll Arc & Finale:** Pace the scroll from strong visceral hook -> clear product proof -> decisive action -> strong brand finale (never leave the footer or post-purchase confirmation as a neglected grey afterthought).
 
 ## 4. Emotional Posture Switch
