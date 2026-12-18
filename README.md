@@ -1,7 +1,7 @@
 # desu-ui
 
-[![Version](https://img.shields.io/badge/version-1.0.0-111827.svg)](.agents/skills/desu-ui/SKILL.md)
-[![skills.sh](https://img.shields.io/badge/skills.sh-desu--ui-111827.svg)](https://www.skills.sh/p/jeybFoKVeyJWGp1O)
+[![Version](https://img.shields.io/badge/version-1.0.1-111827.svg)](.agents/skills/desu-ui/SKILL.md)
+[![GitHub](https://img.shields.io/badge/github-desu--ui-111827.svg)](https://github.com/adhd-prod/desu-ui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111827.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-111827.svg)](#contrast-cli--automated-verification)
 
@@ -16,13 +16,13 @@ Most UI agent prompts fail in two opposite ways: either they offer vague tips th
 - **2 Orthogonal Axes (No Fixed Preset Cages):** Separates **Product Type** (`App / Utility Tool` vs `Brand / Storefront / Editorial`) from **Visual & Material Direction** (`Mineral & Crisp Utility`, `Brand Color Blocking 60/30/10`, `Liquid / Organic & Spatial Glass`, `Obsidian / Dark Precision`).
 - **Anti-SaaS-Slop & Expression Cap:** Enforces a **4-point Pre-Code Design Lock**, a mandatory **Brand-Swap Test** (if renaming copy to *"CloudDB Analytics"* still looks logical on a consumer brand, rebuild), an **Expression Cap** (`1–2` signature visual moves per page so technique never upstages content), and **High-Stress Flow Clarity** (dropping visual cleverness inside checkouts, forms, errors, and destructive confirmations).
 - **Verified `oklch()` Color Science & Optics:** Split accent tokens (`--accent-fill`, `--on-accent`, `--accent-text`, `--accent-surface`), intrinsic lightness and area reciprocity for `60/30/10` color blocking, tinted neutrals against muddy optical gray, e-commerce `#FFFFFF` exception for isolated white-background product photos, and WCAG 2.2 (AA text + SC 1.4.11 boundaries + SC 2.5.8 target sizing) + APCA W3 (`0.0.98G-4g`) verified via a zero-dependency Node.js CLI.
-- **Empirical Layout, Typography & Component Ergonomics:** `px`/`rem` spacing scales, concentric radii (`R_inner = max(4px, R_outer - padding)`), `auto-fit` + `subgrid` + `@container`, dark-mode halation typography rules, native `sr-only` selectable cards, CLS-free 1-column validation with reserved error slots above inputs, persistent actionable toasts, and GPU-safe motion.
+- **Empirical Layout, Typography & Component Ergonomics:** `px`/`rem` spacing scales, concentric radii (`R_outer === 0 -> 0; else max(4px, R_outer - padding)`), `auto-fit` + `subgrid` + `@container`, dark-mode halation typography rules, native `sr-only` selectable cards, CLS-free 1-column validation, persistent actionable toasts, and GPU-safe motion.
 
 **When not to use it:** if your project already has a strict internal design system with its own agent rules, targets native iOS/Android or no-code builders rather than web HTML/CSS, or only needs a throwaway wireframe.
 
 ## Install
 
-Install directly with the [Skills CLI](https://www.skills.sh/p/jeybFoKVeyJWGp1O):
+Install directly from [GitHub](https://github.com/adhd-prod/desu-ui) with the Skills CLI:
 
 ```bash
 npx skills add adhd-prod/desu-ui
@@ -60,7 +60,7 @@ node .agents/skills/desu-color/scripts/contrast.mjs \
 Run the full regression suite (color math, multiline `color-mix()`, named colors, negative parser checks, WCAG 2.2 AA & 1.4.11 button boundaries, APCA, sRGB gamut, 2-axis material palettes, and skill + reference link integrity):
 
 ```bash
-node --test .agents/skills/desu-color/scripts/contrast.test.mjs .agents/skills/skills.test.mjs
+npm test
 ```
 
 ## Influences & Bibliography

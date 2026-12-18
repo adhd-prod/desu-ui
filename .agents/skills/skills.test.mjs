@@ -20,8 +20,9 @@ function verifyLinks(content, currentFolder, sourceLabel) {
   }
 }
 
-test('All skills & references have valid frontmatter, version 1.0.0, valid links, Input Gates, and no stale tokens', () => {
+test('All skills & references have valid frontmatter, SemVer version, valid links, Input Gates, and no stale tokens', () => {
   assert.ok(skillFolders.length >= 5, `Expected at least 5 skill folders, got ${skillFolders.length}`);
+  const seenVersions = new Set();
 
   for (const folder of skillFolders) {
     const skillPath = join(skillsDir, folder, 'SKILL.md');
@@ -32,7 +33,9 @@ test('All skills & references have valid frontmatter, version 1.0.0, valid links
     assert.ok(fm, `Missing YAML frontmatter in ${folder}/SKILL.md`);
     assert.match(fm[1], new RegExp(`^name:\\s*${folder}$`, 'm'));
     assert.match(fm[1], /^description:\s*\S+/m);
-    assert.match(fm[1], /^\s*version:\s*"1\.0\.0"$/m, `${folder} version must be "1.0.0"`);
+    const verMatch = fm[1].match(/^\s*version:\s*"(\d+\.\d+\.\d+)"$/m);
+    assert.ok(verMatch, `${folder} version must be valid SemVer ("X.Y.Z")`);
+    seenVersions.add(verMatch[1]);
 
     verifyLinks(content, folder, `${folder}/SKILL.md`);
     assert.ok(!content.includes('--interactive-accent'), `Stale --interactive-accent found in ${folder}/SKILL.md`);
@@ -53,4 +56,5 @@ test('All skills & references have valid frontmatter, version 1.0.0, valid links
       }
     }
   }
+  assert.equal(seenVersions.size, 1, `All skills must share one version, found: ${[...seenVersions].join(', ')}`);
 });

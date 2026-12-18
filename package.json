@@ -1,0 +1,18 @@
+{
+  "name": "desu-ui",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Agent skills for designing, building, and auditing web UI (HTML/CSS/JS) with OKLCH color optics and WCAG 2.2 + APCA verification.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/adhd-prod/desu-ui"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test .agents/skills/desu-color/scripts/contrast.test.mjs .agents/skills/skills.test.mjs"
+  }
+}
