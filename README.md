@@ -1,6 +1,7 @@
 # desu-ui
 
 [![Version](https://img.shields.io/badge/version-1.0.0-111827.svg)](.agents/skills/desu-ui/SKILL.md)
+[![skills.sh](https://img.shields.io/badge/skills.sh-desu--ui-111827.svg)](https://www.skills.sh/p/jeybFoKVeyJWGp1O)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111827.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-111827.svg)](#contrast-cli--automated-verification)
 
@@ -21,7 +22,7 @@ Most UI agent prompts fail in two opposite ways: either they offer vague tips th
 
 ## Install
 
-Install directly with the Skills CLI:
+Install directly with the [Skills CLI](https://www.skills.sh/p/jeybFoKVeyJWGp1O):
 
 ```bash
 npx skills add adhd-prod/desu-ui
