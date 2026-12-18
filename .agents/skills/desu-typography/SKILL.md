@@ -1,6 +1,6 @@
 ---
 name: desu-typography
-description: Web UI typography: type scales, font pairing, line-height, 52ch–62ch measure, dark-mode halation, tabular data formatting, and microcopy. Use for CSS type systems or tables. Not for print prepress.
+description: "Web UI typography: type scales, font pairing, line-height, 52ch–62ch measure, dark-mode halation, tabular data formatting, and microcopy. Use for CSS type systems or tables. Not for print prepress."
 metadata:
   suite: desu-ui
   version: "1.0.1"

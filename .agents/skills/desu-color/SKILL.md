@@ -1,6 +1,6 @@
 ---
 name: desu-color
-description: Web UI color systems in oklch(): 2-tier split-accent tokens, Light/Dark elevation, Utility/Brand modes, and WCAG 2.2 + APCA verification via contrast.mjs. Use for themes, tokens, or contrast. Not for print CMYK.
+description: "Web UI color systems in oklch(): 2-tier split-accent tokens, Light/Dark elevation, Utility/Brand modes, and WCAG 2.2 + APCA verification via contrast.mjs. Use for themes, tokens, or contrast. Not for print CMYK."
 metadata:
   suite: desu-ui
   version: "1.0.1"

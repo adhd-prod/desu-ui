@@ -1,6 +1,6 @@
 ---
 name: desu-components
-description: Web UI components, split-accent buttons, 1-column forms, tables, responsive nav, overlays, toasts, and WAI-ARIA keyboard patterns. Use for interactive UI controls. Not for color math or page grids.
+description: "Web UI components, split-accent buttons, 1-column forms, tables, responsive nav, overlays, toasts, and WAI-ARIA keyboard patterns. Use for interactive UI controls. Not for color math or page grids."
 metadata:
   suite: desu-ui
   version: "1.0.1"

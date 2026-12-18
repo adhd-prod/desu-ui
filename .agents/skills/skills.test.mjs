@@ -32,7 +32,13 @@ test('All skills & references have valid frontmatter, SemVer version, valid link
     const fm = content.match(/^---\n([\s\S]*?)\n---/);
     assert.ok(fm, `Missing YAML frontmatter in ${folder}/SKILL.md`);
     assert.match(fm[1], new RegExp(`^name:\\s*${folder}$`, 'm'));
-    assert.match(fm[1], /^description:\s*\S+/m);
+    const descMatch = fm[1].match(/^description:\s*(.+)$/m);
+    assert.ok(descMatch, `Missing description in ${folder}/SKILL.md`);
+    const descVal = descMatch[1].trim();
+    assert.ok(
+      (descVal.startsWith('"') && descVal.endsWith('"')) || !descVal.includes(': '),
+      `Unquoted description containing ": " in ${folder}/SKILL.md breaks strict YAML parsers`
+    );
     const verMatch = fm[1].match(/^\s*version:\s*"(\d+\.\d+\.\d+)"$/m);
     assert.ok(verMatch, `${folder} version must be valid SemVer ("X.Y.Z")`);
     seenVersions.add(verMatch[1]);
