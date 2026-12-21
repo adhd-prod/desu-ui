@@ -3,7 +3,7 @@ name: desu-layout
 description: "Web UI spatial architecture: spacing scales, concentric radii, border nesting, grid hygiene, mobile-native baseline, and hit targets. Use for page/card layout. Not for color or ARIA."
 metadata:
   suite: desu-ui
-  version: "1.1.1"
+  version: "1.1.2"
 ---
 
 # UI Layout, Spacing & Spatial Architecture Ruleset
@@ -16,7 +16,7 @@ Apply these defaults unless an **explicit, tokenized design system** or root `DE
 - **Non-Linear Spacing Scale (`>= 25%` delta):** `4, 8 (XS), 12, 16 (S), 24 (M), 32 (L), 48 (XL), 64, 80/96 (XXL), 128px`. When torn between two steps, pick the larger.
 - **Concentric Border Radius (SSOT):** Choose one outer radius personality (`0px` sharp, or `12–24px` rounded) and derive every child radius mathematically:
   `If R_outer === 0 -> R_inner = 0; else R_inner = max(4px, R_outer - padding)`.
-- **No Mixed Radius Families in One Bar/Card:** Never mix `9999px` pill chips next to `4–10px` rounded-rect tabs, selects, or buttons inside the same toolbar or card footer.
+- **No Mixed Radius Families in One Bar/Card:** Never mix `9999px` pill chips next to `4–24px` rounded-rect tabs, selects, or buttons inside the same toolbar or card footer.
 
 ## 2. Grouping, Nesting & Fold Hygiene
 - **Outer > Inner Spacing:** Without borders, outer spacing around any group must visibly exceed inner spacing (`8px` meta -> `24px` card pad -> `32px` grid gap -> `80px` section break).
