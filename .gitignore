@@ -16,3 +16,14 @@ npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 *.log
+
+# Secrets / Environment (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Local audit outputs, scratch & release archives
+tmp/
+audit-out/
+screenshots/
+*.zip
