@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Bad Community Feed Fixture</title>
+  <style>
+    * { box-sizing: border-box; }
+    *:focus { outline: none; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #ffffff;
+      color: #000000;
+      min-height: 100vh;
+    }
+    .dark {
+      background: #000000;
+      color: #ffffff;
+    }
+    .masthead {
+      height: 920px;
+      padding: 40px 24px;
+      background: #f5f5f5;
+      border-bottom: 1px solid #d4d4d8;
+    }
+    .masthead h1 {
+      font-size: 56px;
+      margin: 0 0 16px;
+    }
+    .filter-box {
+      height: 320px;
+      padding: 20px;
+      border: 1px solid #cccccc;
+      margin: 16px 24px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn-pill {
+      border-radius: 9999px;
+      padding: 8px 16px;
+      border: 1px solid #333;
+      background: #1d4ed8;
+      color: #ffffff;
+      transition: all 0.25s ease-in;
+    }
+    .btn-rect {
+      border-radius: 6px;
+      padding: 8px 16px;
+      border: 1px solid #333;
+      background: #ffffff;
+      color: #111;
+      transition: all 0.25s ease-in;
+    }
+    .feed-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 520px);
+      gap: 20px;
+      padding: 24px;
+      align-items: stretch;
+    }
+    .card {
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px;
+      background: #ffffff;
+    }
+    .panel {
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .box {
+      border: 1px solid #64748b;
+      border-radius: 6px;
+      padding: 10px;
+    }
+    .pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 8px 0;
+    }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .pill-red { background: #e11d48; }
+    .pill-amber { background: #d97706; }
+    .pill-green { background: #16a34a; }
+    .pill-blue { background: #2563eb; }
+    .pill-purple { background: #9333ea; }
+    .post-meta {
+      color: #a3a8b3;
+      font-size: 13px;
+      margin: 8px 0;
+    }
+    .icon-btn {
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: 1px solid #94a3b8;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <h1>Community Pulse</h1>
+    <p>Oops! Click here to see what everyone is talking about.</p>
+  </header>
+
+  <section class="filter-box">
+    <div class="toolbar">
+      <button class="btn-pill btn-primary" data-primary-cta>Submit.</button>
+      <button class="btn-rect" disabled>Filter</button>
+    </div>
+    <p>Осуществить отправку данного комментария в целях модерации.</p>
+  </section>
+
+  <main class="feed-grid">
+    <article class="card">
+      <div class="panel">
+        <div class="box" onclick="console.log('clicked')">
+          <img src="missing-hero.png">
+          <h2>Evening confessions</h2>
+          <div class="pills">
+            <span class="pill pill-red">Drama</span>
+            <span class="pill pill-amber">Work</span>
+            <span class="pill pill-green">Advice</span>
+            <span class="pill pill-blue">Tech</span>
+            <span class="pill pill-purple">Hot</span>
+          </div>
+          <p class="post-meta">3 лайков · 2 комментариев</p>
+          <p>Long story line one.<br>Long story line two.<br>Long story line three.<br>Long story line four.<br>Long story line five.<br>Long story line six.<br>Long story line seven.<br>Long story line eight.</p>
+          <form>
+            <button class="icon-btn"><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4"/></svg></button>
+          </form>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2>Short note</h2>
+      <p class="post-meta">1 комментариев</p>
+    </article>
+  </main>
+
+  <script>
+    const formatLikes = (n) => n === 1 ? '1 лайк' : `${n} лайков`;
+    console.error('Fixture intentional runtime error: feed init failed');
+  </script>
+</body>
+</html>
