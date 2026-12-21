@@ -1,18 +1,21 @@
 {
   "name": "desu-ui",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Agent skills for designing, building, and auditing web UI (HTML/CSS/JS) with OKLCH color optics and WCAG 2.2 + APCA verification.",
+  "description": "Agent skills and deterministic CLI gates for designing, building, and auditing web UI (HTML/CSS/JS) with OKLCH color optics, WCAG 2.2 + APCA contrast, cross-session DESIGN.md memory, and optional BYOK gemini-decision-2 perceptual checks.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/adhd-prod/desu-ui"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=18.20"
   },
   "scripts": {
-    "test": "node --test .agents/skills/desu-color/scripts/contrast.test.mjs .agents/skills/skills.test.mjs"
+    "test": "node --test .agents/skills/desu-color/scripts/contrast.test.mjs .agents/skills/desu-ui/scripts/lint-ui.test.mjs .agents/skills/desu-ui/scripts/audit-render.test.mjs .agents/skills/desu-ui/scripts/decision-judge.test.mjs .agents/skills/skills.test.mjs",
+    "lint:ui": "node .agents/skills/desu-ui/scripts/lint-ui.mjs",
+    "audit:render": "node .agents/skills/desu-ui/scripts/audit-render.mjs",
+    "judge": "node .agents/skills/desu-ui/scripts/decision-judge.mjs"
   }
 }
