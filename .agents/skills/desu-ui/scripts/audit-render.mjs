@@ -9,7 +9,6 @@
  */
 
 import fs from 'node:fs';
-import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -41,20 +40,6 @@ Exit codes:
   1  Rendered gate failures found
   2  Unmeasured (no Playwright or Chromium/Chrome binary found) or invalid CLI args
 `;
-
-const MIME_MAP = Object.freeze({
-  '.html': 'text/html; charset=utf-8',
-  '.htm': 'text/html; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-});
 
 export function detectChromiumBinary(env = process.env) {
   const candidates = [
@@ -94,41 +79,6 @@ export function createNulFrameDecoder(onMessage) {
       }
     }
   };
-}
-
-function startLocalFileServer(htmlFilePath) {
-  const absFile = path.resolve(htmlFilePath);
-  const rootDir = path.dirname(absFile);
-  const entryName = path.basename(absFile);
-
-  return new Promise((resolve, reject) => {
-    const server = http.createServer((req, res) => {
-      const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
-      const relPath = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, '') || entryName;
-      const candidate = path.resolve(rootDir, relPath);
-      if (!candidate.startsWith(rootDir + path.sep) && candidate !== rootDir) {
-        res.writeHead(403);
-        res.end('Forbidden');
-        return;
-      }
-      if (!fs.existsSync(candidate) || !fs.statSync(candidate).isFile()) {
-        res.writeHead(404);
-        res.end('Not found');
-        return;
-      }
-      const ext = path.extname(candidate).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME_MAP[ext] || 'application/octet-stream' });
-      fs.createReadStream(candidate).pipe(res);
-    });
-    server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const addr = server.address();
-      resolve({
-        url: `http://127.0.0.1:${addr.port}/${encodeURIComponent(entryName)}`,
-        close: () => new Promise((r) => server.close(() => r())),
-      });
-    });
-  });
 }
 
 /**
@@ -750,8 +700,14 @@ export async function auditRender(target, { outDir = null, strict = false, reduc
   }
 
   const isUrl = /^https?:\/\//i.test(target);
-  let server = null;
   let resolvedUrl = target;
+  if (isUrl) {
+    const parsed = new URL(target);
+    const host = parsed.hostname.toLowerCase();
+    if (host === '169.254.169.254' || host === 'metadata.google.internal' || host === '169.254.170.2') {
+      return { tool: 'audit-render', version: AUDIT_VERSION, status: 'error', reason: `Blocked metadata host: ${host}`, exitCode: 2 };
+    }
+  }
   if (!isUrl) {
     if (!fs.existsSync(target)) {
       return { tool: 'audit-render', version: AUDIT_VERSION, status: 'error', reason: `File not found: ${target}`, exitCode: 2 };
@@ -781,7 +737,7 @@ export async function auditRender(target, { outDir = null, strict = false, reduc
       exitCode,
     };
   } finally {
-    if (server) await server.close();
+    // no ephemeral server
   }
 }
 

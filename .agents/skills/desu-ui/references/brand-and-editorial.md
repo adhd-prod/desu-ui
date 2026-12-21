@@ -1,6 +1,6 @@
 # Brand, Storefront & Editorial Direction Guide
 
-Single reference for **Brand, Storefront, Entertainment, Media, and Editorial** screens (and Chromatic Optics shared across the suite). Every rule is concrete and verifiable in code or screenshots.
+Single reference for **Brand, Storefront, Entertainment launches/campaigns, Media, and Editorial** screens (and Chromatic Optics shared across the suite). Every rule is concrete and verifiable in code or screenshots.
 
 ## 1. Pre-Code Concept Lock (5 Decisions)
 1. **Product Voice (3–4 Tactile Adjectives):** Name sensory traits tied to the subject (e.g., *crisp, sunlit, roasted, bold*). Avoid filler (*modern, clean, sleek, minimal, dynamic, professional*).
@@ -13,7 +13,7 @@ Single reference for **Brand, Storefront, Entertainment, Media, and Editorial** 
 - **Intrinsic Lightness:** Pure hues peak at different `OKLCH` lightness (`L`): Yellow ~`0.85–0.90`, Orange ~`0.70–0.75`, Red/Green ~`0.55–0.65`, Blue/Violet ~`0.38–0.50`. Never swap hues at a fixed `L` — darkening pure yellow turns it muddy olive; switching violet -> yellow requires inverting light/dark ink (dark `--on-accent` on yellow buttons).
 - **Area Reciprocity (`60 / 30 / 10`):** Visual loudness = `Chroma × Lightness × Area`. Low-luminance hues (`Blue`, `Violet`, `Forest`) hold calmly at `30%` area; high-luminance hues (`Yellow`, `Vivid Red`) read `2–3×` louder and must shrink area `2–3×` or lower chroma on large bands.
 - **No Muddy Neutral Grays:** Pure achromatic gray (`C = 0`) next to saturated surfaces reads tinted by the opposite hue. Tint borders and secondary surfaces slightly (`C = 0.010–0.025`) toward the brand hue with clear `L` separation.
-- **Multi-Category Tag Chroma Cap (Expressive & Community Apps):** When displaying multiple category/topic tags, cap tint chroma at `C <= 0.06–0.08` (pastel/muted fills or neutral chips with 1 small hue dot) and avoid `>= 4` high-chroma pill hues side by side. Record exact ceilings in `DESIGN.md`.
+- **Multi-Category Tag Chroma Cap (Expressive & Community Apps):** When displaying multiple category/topic tags, cap tint chroma at `tinted fills C <= 0.07; 6px dots C <= 0.12` (pastel/muted fills or neutral chips with 1 small hue dot) and avoid `>= 4` high-chroma pill hues side by side. Record exact ceilings in `DESIGN.md`.
 - **Cross-Band & Boundary Control:** Adjust `L`/`C` subtly when placing the same token on both light and deep bands. Avoid identical `L` across adjacent buttons/cards. Never paint static non-interactive badges in `--accent-fill` (color groups stronger than shape).
 - **Pure `#000` / `#fff` Exceptions:** Pure `#000000` is permitted for fullscreen video/cinema letterboxes and true-black OLED media surfaces; pure `#ffffff` is permitted behind isolated e-commerce product cutouts to match studio photography seamlessly.
 - **Appetite Check (Screenshot Audit):** Flag cold blue/cyan tints or overlays on food photography.

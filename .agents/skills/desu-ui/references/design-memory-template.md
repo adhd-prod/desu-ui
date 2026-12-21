@@ -35,7 +35,7 @@ Copy to repo root as `DESIGN.md` during `init` or explicit confirmation. Read at
 | `--on-accent` | `oklch(...)` | `oklch(...)` | CTA ink (`>= 4.5:1`) |
 | `--accent-text` | `oklch(...)` | `oklch(...)` | Accent links/text (`>= 4.5:1`) |
 
-- **Category-Tag Ceiling:** Max fill chroma `C <= 0.07`; max `<3>` category hues per card/view.
+- **Category-Tag Ceiling:** Max fill chroma `tinted fills C <= 0.07; 6px dots C <= 0.12`; max `<3>` category hues per card/view.
 - **Contrast Check:** `node .agents/skills/desu-color/scripts/contrast.mjs` (`<YYYY-MM-DD>`, `<status>`).
 
 ## Typography & Script Check
@@ -47,7 +47,7 @@ Copy to repo root as `DESIGN.md` during `init` or explicit confirmation. Read at
 
 ## Motion
 - **Micro:** `150–250ms` (`<= 300ms`), `--ease-out` (no `ease-in`).
-- **Drawer/Sheet:** `400–500ms`, `--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)`.
+- **Drawer/Sheet:** `350–500ms`, `--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)`.
 - **Exiting Overlays:** `pointer-events: none`; safe `prefers-reduced-motion`.
 
 ## Steering History

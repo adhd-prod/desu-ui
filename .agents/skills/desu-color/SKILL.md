@@ -25,7 +25,7 @@ Apply these defaults unless an **explicit, tokenized brand system** or root `DES
 - **Max `1` chromatic tag per card** in feed/grid lists (`0` if the card already carries a colored status pill).
 - **No saturated `1px` borders** around sibling category chips.
 - **Cap simultaneous view hues at `<= 3`** (avoid rainbow pill soup).
-- **For `4–6+` categories:** render neutral chips (`--fill-subtle`) with a `6px` hue-coded dot, keeping total chromatic area `<= 3%` and `C <= 0.10–0.12`.
+- **For `4–6+` categories:** render neutral chips (`--fill-subtle`) with a `6px` hue-coded dot, keeping total chromatic area `<= 3%` and `tinted fills C <= 0.07; 6px dots C <= 0.12`.
 - **Statuses:** Use `Red` (error/destructive), `Amber` (warning), and teal-shifted `Emerald` (`H ~165–175°`, success), separated by `>= 0.06` lightness for red-green colorblind distinction. Use **flipped contrast** (saturated `--status-*-text` on low-alpha `10–16%` `--status-*-fill`), paired with icons/labels.
 
 ## 3. OKLCH Scales, Extremes & Elevation

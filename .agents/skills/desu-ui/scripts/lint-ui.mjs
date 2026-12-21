@@ -10,6 +10,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const LINT_VERSION = '1.1.0';
+export const MAX_LINT_FILE_BYTES = 2 * 1024 * 1024;
 const SUPPORTED_EXTS = new Set(['.html', '.htm', '.css', '.scss', '.jsx', '.tsx', '.vue', '.svelte']);
 const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'coverage', '.next', '.nuxt']);
 
@@ -395,6 +396,8 @@ export function lintFiles(inputs, { strict = false } = {}) {
   const files = collectFiles(inputs);
   const findings = [];
   for (const f of files) {
+    const st = fs.statSync(f);
+    if (st.size > MAX_LINT_FILE_BYTES) throw new Error(`File exceeds ${MAX_LINT_FILE_BYTES} bytes limit: ${f}`);
     const content = fs.readFileSync(f, 'utf8');
     findings.push(...lintText(content, f));
   }
