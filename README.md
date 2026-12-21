@@ -1,13 +1,13 @@
 # desu-ui
 
-[![Version](https://img.shields.io/badge/version-1.1.1-111827.svg)](.agents/skills/desu-ui/SKILL.md)
+[![Version](https://img.shields.io/badge/version-1.1.2-111827.svg)](.agents/skills/desu-ui/SKILL.md)
 [![GitHub](https://img.shields.io/badge/github-desu--ui-111827.svg)](https://github.com/adhd-prod/desu-ui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111827.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18.20-111827.svg)](#deterministic-cli-pipeline)
 
 Agent skills and zero-dependency verification tools for designing, building, and auditing **web UI (HTML/CSS/JS)** — covering **App / Utility Tools**, **Community / Hybrid Interactive Apps**, and **Brand / Storefront / Editorial** sites — combining disciplined art direction, `oklch()` color optics, cross-session `DESIGN.md` memory, Cyrillic/EN microcopy craft, and machine-verified deterministic gates.
 
-## What's New in `v1.1.1`
+## What's New in `v1.1.2`
 
 - **Hardened Static Linter (`lint-ui.mjs`):** CSS Color 4 pure-black/white detection (`rgb(0 0 0)`, `rgb(255 255 255)`, `rgb(0 0 0 / 0.9)`), multiline JSX generic safety, tightened Russian pluralization (teens/decimals) and `Данный`/`Данная` канцелярит matching, accurate multi-depth nested-border counting, strict comment-only `desu-allow`, and `--design-md <path>`.
 - **Hardened Browser Render Gate (`audit-render.mjs`):** Adds `--color-scheme light|dark|both`, `--no-cta-check`, `--design-md <path>`, gradient-contrast warnings, parent `opacity` compositing, expanded contrast sampling past node #120, and strict CLI exit-`2` validation.

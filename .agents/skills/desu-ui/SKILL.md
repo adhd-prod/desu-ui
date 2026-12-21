@@ -3,7 +3,7 @@ name: desu-ui
 description: "Web UI art direction, taste firewall, skill orchestration, GPU motion, steering commands, and P0/P1/P2 audits. Use for web screens, design systems, visual direction, or UI reviews. Not for native mobile, print, or backend."
 metadata:
   suite: desu-ui
-  version: "1.1.1"
+  version: "1.1.2"
 ---
 
 # Art Director, Taste Firewall & Audit Orchestrator

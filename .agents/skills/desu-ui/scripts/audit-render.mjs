@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 import { composite, evaluateContrastRgba, parseColor } from '../../desu-color/scripts/contrast.mjs';
 import { loadDesignExceptions, applyDesignExceptions } from './design-memory.mjs';
 
-export const AUDIT_VERSION = '1.1.1';
+export const AUDIT_VERSION = '1.1.2';
 
 export const VALID_COLOR_SCHEMES = Object.freeze(['light', 'dark', 'both']);
 

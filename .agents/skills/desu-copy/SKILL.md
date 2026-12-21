@@ -3,7 +3,7 @@ name: desu-copy
 description: "EN/RU UI microcopy, fact-locking, Russian канцелярит bans, Intl.PluralRules pluralization, expansion budgets, and EN/Cyrillic punctuation. Use for labels, buttons, errors, empty states, or UX copy reviews."
 metadata:
   suite: desu-ui
-  version: "1.1.1"
+  version: "1.1.2"
 ---
 
 # UI Microcopy, Localization & Punctuation Ruleset

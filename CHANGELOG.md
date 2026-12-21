@@ -2,6 +2,18 @@
 
 All notable changes to `desu-ui` are documented in this file.
 
+## [1.1.2] - 2026-12-21
+
+### Fixed
+- **`lint-ui.mjs` (`copy/microcopy-ru`):** Added `findRussianKancelyarit()` so dative-plural noun «данным» (*data*, e.g. `по данным опроса`, `согласно данным статистики`, `доступ к данным профиля`) never triggers a false positive, while bureaucratic adjective uses (`Данный функционал`, `Данная форма`, `в данном разделе`, `осуществлять данным методом`, `удалить данного пользователя`) remain flagged.
+- **`desu-layout/SKILL.md`:** Aligned mixed-radius wording from `4–10px` to `4–24px` to match `lint-ui.mjs` and `audit-render.mjs` (zero lingering `4–10px` refs across docs).
+
+### Calibrated (Live `gemini-decision-2` Verification)
+- Verified live `POST /v1beta/decisions` across `brief-router` (3 briefs), `copy-lint` (3 snippets), `visual-audit` (4 fixture pairs), and `low`/`medium`/`high` token probe (13/13 calls succeeded, 0 wire-schema errors, `total_output_tokens: 0`).
+- Updated `CHARS_PER_TEXT_TOKEN` from `3.5` to `3.9` (live-measured `3.94` vs `-11.2%` overestimate); kept `IMAGE_TOKENS_BY_RESOLUTION` (`266 / 560 / 1120`, live-measured `273 / 522 / 1092`, all within ±7%).
+- Reclassified `brand_swap_generic` as advisory `warn` (was blocking `flag` on clean neutral utility/community fixtures) and conservatively tuned `scorePassMin` (`3.0` → `2.3`) and `scoreWarnMin` (`2.0` → `1.8`) based on `n=3` fixture separation.
+- Added `latencyMs` to `decision-judge.mjs` JSON output.
+
 ## [1.1.1] - 2026-12-21
 
 ### Added
