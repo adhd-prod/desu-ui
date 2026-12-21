@@ -18,7 +18,7 @@ const SKILL_CEILINGS = {
   'desu-components': { maxLines: 75, maxBytes: 8500 },
   'desu-layout': { maxLines: 80, maxBytes: 7600 },
   'desu-typography': { maxLines: 75, maxBytes: 6200 },
-  'desu-copy': { maxLines: 120, maxBytes: 4800 },
+  'desu-copy': { maxLines: 120, maxBytes: 5600 },
 };
 
 const TOTAL_DOCS_MAX_BYTES = 69000;

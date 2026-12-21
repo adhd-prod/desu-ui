@@ -2,6 +2,19 @@
 
 All notable changes to `desu-ui` are documented in this file.
 
+## [1.1.1] - 2026-12-21
+
+### Added
+- **Cross-Session Exception Parser (`design-memory.mjs`):** Parses `## Ratified Exceptions` bullets from `DESIGN.md` and applies `--design-md <path>` suppressions in both `lint-ui.mjs` and `audit-render.mjs` — suppresses matching `P1`/`P2` findings (`suppressedByDesignMd: true`), **never `P0`**.
+- **Render Gate Controls (`audit-render.mjs`):** Added `--color-scheme light|dark|both` (outputs `*-light.jpg` / `*-dark.jpg` pairs for `both`), `--no-cta-check`, and `render/gradient-contrast-unverified`.
+- **Voice-Register Craft (`desu-copy`):** Added 3 Axis A voice registers (`App / Utility`, `Community / Hybrid`, `Brand / Storefront / Editorial`) with concise EN/RU Before/After microcopy examples.
+- **Torture Regression Fixtures:** Added `torture-tsx-tailwind.tsx` and `torture-ugc-multirow-dark.html` under `.agents/skills/desu-ui/scripts/fixtures/` plus expanded unit and live-browser tests.
+
+### Fixed
+- **Static Linter Hardening (A1–A8, `lint-ui.mjs`):** Fixed CSS Color 4 pure-black/white parsing (`rgb(0 0 0)`, `rgb(255 255 255)`, `rgba(0 0 0 / 1)`, `rgb(0 0 0 / 0.9)`), multiline JSX generic false positives (`<List<Item>`), Russian pluralization false positives on teens (`11–14`) and decimals (`3.4 файлов`) while catching `3 лайков` / `21 голосов`, Russian канцелярит `Данный`/`Данная` without false positives on `данные`/`данных`, nested bordered-card counting across blocks, comment-only `desu-allow` enforcement (visible text never suppresses), and strict exit-`2` handling on bad `--design-md` paths.
+- **Render Gate Hardening (B1–B10, `audit-render.mjs`):** Expanded contrast sampling past node #120 (catches `a.footer-low-contrast`), composited ancestor `opacity` (catches `div.faded-meta`), flagged unverified gradient-backed text contrast, enforced exit `2` on invalid `--timeout`, missing `--out` value, or invalid `--color-scheme`, and replaced the tautological unmeasured test with a deterministic mock-injection test (`detectChromiumFn: () => null`, `loadPlaywrightFn: async () => null`).
+- **Rubrics & Docs Cleanup:** Removed dead `noulFlagLow` threshold from `decision-rubrics.mjs`, bumped SemVer to `1.1.1` across `package.json`, all 6 `SKILL.md` files, and scripts, and updated `skills.test.mjs` `desu-copy` ceiling to `5600` bytes.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added

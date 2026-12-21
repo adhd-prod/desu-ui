@@ -1,6 +1,6 @@
 {
   "name": "desu-ui",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "Agent skills and deterministic CLI gates for designing, building, and auditing web UI (HTML/CSS/JS) with OKLCH color optics, WCAG 2.2 + APCA contrast, cross-session DESIGN.md memory, and optional BYOK gemini-decision-2 perceptual checks.",
