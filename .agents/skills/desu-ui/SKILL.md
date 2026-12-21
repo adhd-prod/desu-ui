@@ -3,7 +3,7 @@ name: desu-ui
 description: "Web UI art direction, taste firewall, skill orchestration, GPU motion, steering commands, and P0/P1/P2 audits. Use for web screens, design systems, visual direction, or UI reviews. Not for native mobile, print, or backend."
 metadata:
   suite: desu-ui
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Art Director, Taste Firewall & Audit Orchestrator
@@ -74,7 +74,7 @@ Two governing principles: **"Brief wins"** (explicit user/project requirements b
 6. **Verify (run in this hierarchy):**
    1. `node .agents/skills/desu-color/scripts/contrast.mjs "<fg>" "<bg>" ["<canvas>"]` — deterministic WCAG/APCA math (buttons `>= 3:1`, text `>= 4.5:1`, translucent glass with 3-arg `<canvas>`).
    2. `node .agents/skills/desu-ui/scripts/lint-ui.mjs` — zero-dep static HTML/CSS/JSX/Vue/Svelte linter.
-   3. `node .agents/skills/desu-ui/scripts/audit-render.mjs` — optional Playwright or local Chromium CDP rendered DOM gate + screenshots (`1440px` / `390px`).
+   3. `node .agents/skills/desu-ui/scripts/audit-render.mjs` — optional Playwright/Chromium CDP DOM gate + screenshots (`1440px`/`390px`); supports `--color-scheme both` and `--design-md` (`Ratified Exceptions`, `P1`/`P2` only, never `P0`).
    4. `node .agents/skills/desu-ui/scripts/decision-judge.mjs` — optional BYOK `gemini-decision-2` perceptual/taste/routing/copy judge. **NEVER** use it for contrast math, pixel sizes, or overflow checks.
 
 ## 5. Motion, Tactility & Modern CSS

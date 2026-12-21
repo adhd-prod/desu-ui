@@ -11,7 +11,7 @@ Derive `--hue-brand` and lightness fresh per product. Canonical light/dark `L` a
 ## 2. Community / Hybrid Interactive App
 - Pair an expressive display wordmark with **`Expressive App 85/12/3`** (`oklch-tokens-template.css`).
 - Persistent SPA nav or mobile Bottom Tab Bar (`3–5` routes). No sterile SaaS KPI strips or oversized mastheads burying the CTA/feed.
-- Cap multi-category tag chroma (see `references/brand-and-editorial.md and `desu-color/SKILL.md``) to prevent rainbow pill soup.
+- Cap multi-category tag chroma (see `references/brand-and-editorial.md` and `desu-color/SKILL.md`) to prevent rainbow pill soup.
 
 ## 3. Motion Tokens & Physics
 - **Ban `ease-in`** on UI transitions. Keep micro-transitions `<= 300ms`; **exception:** mobile drawers/sheets decelerate `350–500ms` with `--ease-drawer`.

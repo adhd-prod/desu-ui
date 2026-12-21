@@ -3,7 +3,7 @@ name: desu-layout
 description: "Web UI spatial architecture: spacing scales, concentric radii, border nesting, grid hygiene, mobile-native baseline, and hit targets. Use for page/card layout. Not for color or ARIA."
 metadata:
   suite: desu-ui
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # UI Layout, Spacing & Spatial Architecture Ruleset
@@ -20,7 +20,7 @@ Apply these defaults unless an **explicit, tokenized design system** or root `DE
 
 ## 2. Grouping, Nesting & Fold Hygiene
 - **Outer > Inner Spacing:** Without borders, outer spacing around any group must visibly exceed inner spacing (`8px` meta -> `24px` card pad -> `32px` grid gap -> `80px` section break).
-- **Max Border/Card Nesting Depth = `1`:** Never place bordered card-in-card-in-card. Inside a card, separate regions with whitespace, `--bg-sunken`, or a single hairline divider.
+- **Max Border Nesting:** Max `1` nested bordered box inside a card (= `2` total visible bordered layers; flag depth `>= 3`). Inside a card, separate deeper regions with whitespace, `--bg-sunken`, or a single hairline divider.
 - **Gestalt Grouping:** Common region (don't box every row), proximity, similarity (same look = same behavior), continuity (clean axes). Pair light surface elevation (`bg-base -> bg-raised`) with hairline `--stroke-weak`.
 - **Above-the-Fold Action & Content Budget:** On `App / Utility` and `Community / Hybrid`, keep combined header + masthead + filter bar `<= 240px` desktop / `<= 180px` mobile so the Primary CTA and first content row render above the fold.
 - **Squint Check:** When blurred, group boundaries and the Primary CTA must stay unmistakable.

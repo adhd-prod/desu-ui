@@ -29,8 +29,9 @@ const TINY_PNG = Buffer.from(
 );
 
 test('rubrics: schema uses object map (not array), valid question types, and <= 1000 questions', () => {
-  assert.equal(RUBRIC_VERSION, '1.1.0');
+  assert.equal(RUBRIC_VERSION, '1.1.1');
   assert.equal(MODEL_ID, 'gemini-decision-2');
+  assert.equal('noulFlagLow' in THRESHOLDS, false, 'noulFlagLow should no longer be present in THRESHOLDS');
 
   for (const mode of VALID_MODES) {
     const qMap = buildRubricQuestions(mode, { hasDesktop: true, hasMobile: true });

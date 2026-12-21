@@ -3,7 +3,7 @@ name: desu-typography
 description: "Web UI typography: type scales, font pairing, Cyrillic glyph checks, line-height, 52ch–62ch measure, dark-mode halation, and tabular data formatting. Use for CSS type systems or tables. Not for microcopy or print."
 metadata:
   suite: desu-ui
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # UI & Web Typography Ruleset

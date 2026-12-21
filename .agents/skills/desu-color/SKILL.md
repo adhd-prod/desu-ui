@@ -3,7 +3,7 @@ name: desu-color
 description: "Web UI color systems in oklch(): 2-tier split-accent tokens, Light/Dark elevation, 3 Axis-A modes, tag chroma caps, and WCAG 2.2 + APCA verification via contrast.mjs. Use for themes, tokens, or contrast. Not for print CMYK."
 metadata:
   suite: desu-ui
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # UI Color & Theme Architecture Ruleset

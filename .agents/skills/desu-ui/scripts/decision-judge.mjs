@@ -50,7 +50,7 @@ Modes:
 Input options:
   --desktop <path>       Desktop screenshot (.jpg/.png/.webp) for visual-audit
   --mobile <path>        Mobile screenshot (.jpg/.png/.webp) for visual-audit
-  --resolution <res>     low | medium | high (default: medium)
+  --resolution <res>     low | medium | high (default: medium; ultra_high omitted to protect 50k TPM Free Tier budget)
   --text <string>        Inline brief or UI copy (optional context for visual-audit)
   --file <path>          UTF-8 text/JSON file for brief-router or copy-lint
 

@@ -1,13 +1,13 @@
 /**
  * Modular rubrics and heuristic calibration thresholds for the optional
- * gemini-decision-2 perceptual judge (desu-ui v1.1.0).
+ * gemini-decision-2 perceptual judge (desu-ui v1.1.1).
  *
  * Strict scope boundary:
  * - IN SCOPE: perceptual hierarchy, art direction, visual taste, brief routing, UX copy tone.
  * - OUT OF SCOPE: contrast math, pixel sizes, hit-target geometry, overflow (handled deterministically).
  */
 
-export const RUBRIC_VERSION = '1.1.0';
+export const RUBRIC_VERSION = '1.1.1';
 export const MODEL_ID = 'gemini-decision-2';
 
 /** Approximate per-image token cost by Decision API media resolution. */
@@ -28,7 +28,6 @@ export const CHARS_PER_TEXT_TOKEN = 3.5;
  */
 export const THRESHOLDS = Object.freeze({
   noulFlagHigh: 0.70,
-  noulFlagLow: 0.30,
   noulUncertainBand: Object.freeze([0.40, 0.60]),
   minChoiceConfidence: 0.55,
   minScoreConfidence: 0.50,
