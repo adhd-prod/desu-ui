@@ -1,38 +1,30 @@
 # Brand, Storefront & Editorial Direction Guide
 
-Load this single reference for **Brand, Storefront, Entertainment, Media, and Editorial** web screens. Every rule here is concrete and verifiable in code or screenshots — zero filler.
+Single reference for **Brand, Storefront, Entertainment, Media, and Editorial** screens (and Chromatic Optics shared across the suite). Every rule is concrete and verifiable in code or screenshots.
 
-## 1. Pre-Code Concept Lock (5 One-Line Decisions)
-1. **Product Voice (3–4 Tactile Adjectives):** Name 3–4 concrete sensory traits specific to the subject (e.g., *crunchy, sunlit, creamy, bold*). Ban empty fluff (*modern, clean, sleek, minimal, dynamic, professional, user-centric*). If a generic B&W SaaS grid could pass your 4 adjectives, rewrite them.
-2. **Visual Territory & Anti-Cliché:** Avoid overcrowded category defaults (IT = dark-blue neon, eco = lime leaf). Derive hues and textures from the physical materials of the product unless a tokenized brand palette overrides.
-3. **One Unexpected Reference + Authentic Details:** Anchor the layout in a real-world medium or tactile reference (e.g., craft packaging, vinyl sleeve, print menu, receipt) and include **1–2 authentic domain details** (batch stamp, printed spec/nutrition block, weight mark, edition code) instead of generic icon circles.
-4. **One Concrete CSS Constant:** Express personality in geometry — pick one consistent structural signature (e.g., a distinct organic arch/card radius, crisp `1.5px` ink rules, or an asymmetric editorial offset).
-5. **Expression Cap (Anti-Christmas-Tree Rule):** Pick **1–2 signature visual moves per page** (e.g., organic arch photo mask + 1 contrasting anomaly card, OR an asymmetric Golden-Ratio spotlight + oversized display numerals). Never stack every CSS trick onto one screen — if the technique shouts louder than the product, strip it back.
+## 1. Pre-Code Concept Lock (5 Decisions)
+1. **Product Voice (3–4 Tactile Adjectives):** Name sensory traits tied to the subject (e.g., *crisp, sunlit, roasted, bold*). Avoid filler (*modern, clean, sleek, minimal, dynamic, professional*).
+2. **Visual Territory:** Skip category clichés (IT = neon blue, eco = lime leaf). Derive hues and textures from the product's physical materials unless a tokenized brand palette or `DESIGN.md` overrides.
+3. **Real-World Reference + Domain Details:** Anchor layout in a tactile medium (packaging, vinyl sleeve, print menu, receipt) with **1–2 authentic details** (batch stamp, spec/nutrition block, weight mark, edition code) instead of generic icon circles.
+4. **One Structural CSS Constant:** Pick one consistent geometric signature (distinct arch/card radius, crisp `1.5px` ink rules, or asymmetric offset).
+5. **Expression Cap:** Limit each page to **1–2 signature visual moves**. Do not stack every CSS trick onto one screen.
 
-## 2. Color Blocking & Screen Optics (`OKLCH`)
-- **Intrinsic Lightness:** Pure hues peak at very different `OKLCH` lightness (`L`): Yellow ~`0.85–0.90`, Orange ~`0.70–0.75`, Red/Green ~`0.55–0.65`, Blue/Violet ~`0.38–0.50`. Never swap hues at a fixed `L` — darkening pure yellow turns it muddy olive; switching a theme from violet to yellow requires inverting the light-dark hierarchy (e.g., dark ink `--on-accent` on yellow buttons).
-- **Area Reciprocity (`60 / 30 / 10` Scaled by Luminance):** Visual loudness = `Chroma × Lightness × Area`. Deep low-luminance hues (`Blue`, `Violet`, `Forest`) work calmly at `30%` surface area; high-luminance hues (`Yellow`, `Vivid Red`) scream `2–3×` louder and must occupy `2–3×` less area (or drop chroma on large bands).
-- **No Muddy Neutral Grays:** Pure achromatic gray (`C = 0`) next to a strong saturated surface looks optically tinted by the opposite hue (e.g., gray on purple looks yellowish). Tint borders and secondary surfaces slightly (`C = 0.010–0.025`) toward the brand hue and keep clear `L` separation.
-- **Cross-Band & Boundary Control:**
-  - The same raw hex/token on a light band and a deep brand band reads as two different shades — adjust `L`/`C` subtly across contrasting bands when visual match matters.
-  - Adjacent colors with identical `L` dissolve their seam (avoid on buttons/cards).
-  - **Color Groups Stronger Than Shape:** Never paint a static decorative badge in `--accent-fill` — users will visually link it to the Primary CTA.
-  - **OLED / Media-Player Exception:** Pure `#000000` is allowed for fullscreen video/cinema letterboxes and true-black OLED media surfaces.
-  - **Visual Audit Mode (screenshot/asset review only):** Flag cold blue/cyan tints or overlays on food photography (kills appetite).
+## 2. Chromatic Optics (`OKLCH` — Single Source of Truth)
+- **Intrinsic Lightness:** Pure hues peak at different `OKLCH` lightness (`L`): Yellow ~`0.85–0.90`, Orange ~`0.70–0.75`, Red/Green ~`0.55–0.65`, Blue/Violet ~`0.38–0.50`. Never swap hues at a fixed `L` — darkening pure yellow turns it muddy olive; switching violet -> yellow requires inverting light/dark ink (dark `--on-accent` on yellow buttons).
+- **Area Reciprocity (`60 / 30 / 10`):** Visual loudness = `Chroma × Lightness × Area`. Low-luminance hues (`Blue`, `Violet`, `Forest`) hold calmly at `30%` area; high-luminance hues (`Yellow`, `Vivid Red`) read `2–3×` louder and must shrink area `2–3×` or lower chroma on large bands.
+- **No Muddy Neutral Grays:** Pure achromatic gray (`C = 0`) next to saturated surfaces reads tinted by the opposite hue. Tint borders and secondary surfaces slightly (`C = 0.010–0.025`) toward the brand hue with clear `L` separation.
+- **Multi-Category Tag Chroma Cap (Expressive & Community Apps):** When displaying multiple category/topic tags, cap tint chroma at `C <= 0.06–0.08` (pastel/muted fills or neutral chips with 1 small hue dot) and avoid `>= 4` high-chroma pill hues side by side. Record exact ceilings in `DESIGN.md`.
+- **Cross-Band & Boundary Control:** Adjust `L`/`C` subtly when placing the same token on both light and deep bands. Avoid identical `L` across adjacent buttons/cards. Never paint static non-interactive badges in `--accent-fill` (color groups stronger than shape).
+- **Pure `#000` / `#fff` Exceptions:** Pure `#000000` is permitted for fullscreen video/cinema letterboxes and true-black OLED media surfaces; pure `#ffffff` is permitted behind isolated e-commerce product cutouts to match studio photography seamlessly.
+- **Appetite Check (Screenshot Audit):** Flag cold blue/cyan tints or overlays on food photography.
 
 ## 3. Editorial Composition & Non-Boilerplate Grids
-- **Ban Jumbotron Boilerplate:** Avoid *centered headline + full-width banner + 4 equal icon cards*. Give the primary product or story the **physically largest grid area**.
-- **Asymmetric Proportions & Pacing:**
-  - Favor 6- or 8-track grids and intentional asymmetric ratios (`1 : 1.41`, `1 : 1.61` flipped across stacked sections, `1fr 3fr 2fr 2fr`), leaving 1–2 tracks empty as breathing corridors where helpful.
-  - **Anomaly:** One deliberately contrasting cell (e.g., a deep brand-colored promo card inside a light catalog grid) captures focus cleanly without neon or heavy shadows.
-  - **Structural Alignment:** Align elements cleanly on clear vertical/horizontal axes OR offset them decisively — tiny accidental off-center shifts look like broken CSS.
-  - Create controlled editorial overlap using shared CSS Grid `grid-column`/`grid-row` spans + `z-index` (never fragile `position: absolute`).
-- **Imagery & Organic Shapes:**
-  - **Eyeline Direction (Visual Audit Mode — screenshot review only):** Flag faces, gazes, or strong photo diagonals pointing off-screen away from the headline or CTA.
-  - Re-crop hero imagery per breakpoint (`object-position` / `<picture>`) so mobile keeps visual weight.
-  - Break monotonous rectangles selectively with organic arch/capsule masks, asymmetric color-blocked sections, or `clip-path: polygon()` / `shape-outside` (never squeeze wrapped text to 1–2 words per line).
-- **Narrative Scroll Arc & Finale:** Pace the scroll from strong visceral hook -> clear product proof -> decisive action -> strong brand finale (never leave the footer or post-purchase confirmation as a neglected grey afterthought).
+- **Ban Jumbotron Boilerplate:** Avoid *centered headline + banner + 4 equal icon cards*. Give the primary product or story the largest grid area.
+- **Asymmetric Proportions:** Favor 6- or 8-track grids (`1 : 1.41`, `1 : 1.61` flipped across sections, `1fr 3fr 2fr 2fr`), leaving 1–2 empty tracks as breathing corridors where helpful.
+- **Anomaly & Alignment:** Use one deliberately contrasting cell (e.g., deep brand card inside a light grid) to anchor focus. Align sharply on clear axes or offset decisively — avoid accidental near-misses. Build controlled overlap with CSS Grid spans + `z-index` (never fragile `position: absolute`).
+- **Imagery & Organic Shapes:** Flag gazes/diagonals pointing away from the headline or CTA during screenshot audits. Re-crop heroes per breakpoint (`object-position` / `<picture>`). Break rectangles selectively with arch/capsule masks or `clip-path`/`shape-outside` (never squeeze wrapped text to 1–2 words per line).
+- **Scroll Arc & Finale:** Pace *hook -> proof -> decisive action -> deliberate brand finale* (do not leave the footer as a neglected grey bar).
 
 ## 4. Emotional Posture Switch
-- **Discovery & Browsing:** Lead with sensory desire, large appetizing/authentic photography, and distinctive display typography (`>= 3×` body size; rounded/wide forms feel soft/sweet/friendly, sharp/angular forms feel crisp/bold/technical). Where fitting, offer one light tactile interaction (weight toggle, tasting box, live preview) built from simple combinable options rather than bloated settings.
-- **Checkout, Errors & Destructive Flows:** Stress narrows user focus. Immediately drop visual cleverness inside carts, forms, payment steps, and error states — switch to unmistakable 1-column clarity, visible labels, and instant feedback.
+- **Discovery & Browsing:** Lead with sensory photography, distinctive display typography (`>= 3×` body size), and at most one light tactile interaction (weight toggle, tasting box, live preview).
+- **High-Stress Flow Clarity:** Drop expressive flourishes inside checkout, forms, errors, and destructive flows — see **`desu-components/SKILL.md`**.
