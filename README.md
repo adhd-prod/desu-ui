@@ -9,17 +9,17 @@ Agent skills and zero-dependency verification tools for designing, building, and
 
 ## Before / After Showcase
 
-A `glance-fp` redesign compared at **390px on mobile** and **1440px on desktop**, in light and dark modes.
+A `glance-fp` redesign compared at **390px on mobile** and **1440px on desktop**, in light and dark modes, after a full `gemini-decision-2` run.
 
 ### Mobile · 390px
 
-![Mobile before-and-after comparison in light and dark modes](assets/showcase/mobile-before-after.png)
+![Mobile before-and-final comparison in light and dark modes](assets/showcase/mobile-before-after.png)
 
 ### Desktop · 1440px
 
-![Desktop before-and-after comparison in light and dark modes](assets/showcase/desktop-before-after.png)
+![Desktop before-and-final comparison in light and dark modes](assets/showcase/desktop-before-after.png)
 
-The redesign gives scan results a clearer primary surface, groups secondary telemetry and comparison into distinct sections, and keeps the same reading order as the layout moves from desktop to mobile. The captures show a CDN-unavailable state, so they demonstrate layout and hierarchy rather than a successful scan.
+The final pass gives scan results a clearer primary surface, groups telemetry and browser comparison into distinct sections, and preserves the reading order across desktop and mobile. The full `gemini-decision-2` run completed; the sample app state in these captures still shows pending or CDN-blocked scan states.
 
 ## What's New in `v1.1.2`
 
