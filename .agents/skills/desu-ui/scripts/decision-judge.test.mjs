@@ -29,7 +29,7 @@ const TINY_PNG = Buffer.from(
 );
 
 test('rubrics: schema uses object map (not array), valid question types, and <= 1000 questions', () => {
-  assert.equal(RUBRIC_VERSION, '1.1.1');
+  assert.equal(RUBRIC_VERSION, '1.1.2');
   assert.equal(MODEL_ID, 'gemini-decision-2');
   assert.equal('noulFlagLow' in THRESHOLDS, false, 'noulFlagLow should no longer be present in THRESHOLDS');
 
@@ -85,7 +85,7 @@ test('token estimator & pre-flight cap: blocks oversized requests with exit 3 an
     images: [{ resolution: 'low' }, { resolution: 'medium' }, { resolution: 'high' }],
     questions: { q: { type: 'noul', instructions: 'test' } },
   });
-  assert.equal(est.textTokens, 100);
+  assert.equal(est.textTokens, 90);
   assert.equal(est.imageTokens, 266 + 560 + 1120);
 
   let fetchCalls = 0;
@@ -265,4 +265,22 @@ test('path safety & privacy notice: blocks traversal and unsupported image MIME'
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('calibration v1.1.2: brand_swap_generic is advisory warn, scorePassMin=2.3 separates good vs bad', () => {
+  const goodEval = evaluateAnswers('visual-audit', {
+    brand_swap_generic: { type: 'noul', noul: 0.946, confidence: 0.946 },
+    mobile_thumb_reach: { type: 'score', score: 2.344, confidence: 0.663 },
+    primary_cta_above_fold: { type: 'score', score: 3.295, confidence: 0.733 },
+  });
+  assert.equal(goodEval.summary.flaggedCount, 0, 'brand_swap_generic must not be a blocking flag');
+  assert.equal(goodEval.overallStatus, 'warn');
+  assert.equal(goodEval.flags[0].key, 'brand_swap_generic');
+
+  const badEval = evaluateAnswers('visual-audit', {
+    primary_cta_above_fold: { type: 'score', score: 0.28, confidence: 0.776 },
+    mobile_thumb_reach: { type: 'score', score: 1.264, confidence: 0.541 },
+  });
+  assert.equal(badEval.overallStatus, 'flag');
+  assert.equal(badEval.summary.flaggedCount, 2);
 });

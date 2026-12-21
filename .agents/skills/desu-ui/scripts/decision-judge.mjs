@@ -437,6 +437,7 @@ export async function runJudge(args, deps = {}) {
   }
 
   try {
+    const t0 = Date.now();
     const response = await callDecisionApi({
       payload: built.payload,
       apiKey: keyInfo.key,
@@ -446,12 +447,14 @@ export async function runJudge(args, deps = {}) {
       fetchImpl,
       sleepImpl,
     });
+    const latencyMs = Date.now() - t0;
     const verdict = evaluateAnswers(args.mode, response.answers);
     return {
       exitCode: 0,
       report: {
         dryRun: false,
         ...built.meta,
+        latencyMs,
         usage: response.usage || null,
         verdict,
       },

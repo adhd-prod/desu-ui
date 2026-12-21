@@ -1,13 +1,13 @@
 /**
  * Modular rubrics and heuristic calibration thresholds for the optional
- * gemini-decision-2 perceptual judge (desu-ui v1.1.1).
+ * gemini-decision-2 perceptual judge (desu-ui v1.1.2).
  *
  * Strict scope boundary:
  * - IN SCOPE: perceptual hierarchy, art direction, visual taste, brief routing, UX copy tone.
  * - OUT OF SCOPE: contrast math, pixel sizes, hit-target geometry, overflow (handled deterministically).
  */
 
-export const RUBRIC_VERSION = '1.1.1';
+export const RUBRIC_VERSION = '1.1.2';
 export const MODEL_ID = 'gemini-decision-2';
 
 /** Approximate per-image token cost by Decision API media resolution. */
@@ -17,11 +17,12 @@ export const IMAGE_TOKENS_BY_RESOLUTION = Object.freeze({
   high: 1120,
 });
 
-export const CHARS_PER_TEXT_TOKEN = 3.5;
+export const CHARS_PER_TEXT_TOKEN = 3.9;
 
 /**
- * Heuristic default thresholds — calibrate against real labeled screens
- * before using decision-judge.mjs as a hard CI gate.
+ * Thresholds calibrated against live gemini-decision-2 calls on n=3 fixtures
+ * (good-community-feed light/dark, bad-community-feed, torture-ugc-multirow-dark)
+ * plus 3 briefs and 3 copy snippets. Re-calibrate before using as a hard CI gate.
  *
  * Note: gemini-decision-2 returns full [0, 1] noul probabilities (exact 0 and 1 are valid)
  * and spread-aware [0, 1] confidence for score questions.
@@ -31,9 +32,12 @@ export const THRESHOLDS = Object.freeze({
   noulUncertainBand: Object.freeze([0.40, 0.60]),
   minChoiceConfidence: 0.55,
   minScoreConfidence: 0.50,
-  scorePassMin: 3.0,
-  scoreWarnMin: 2.0,
+  scorePassMin: 2.3,
+  scoreWarnMin: 1.8,
 });
+
+/** Advisory noul keys emitted as non-blocking warn instead of flag (neutral utility/community screens). */
+export const ADVISORY_NOUL_KEYS = Object.freeze(new Set(['brand_swap_generic']));
 
 export const VALID_MODES = Object.freeze(['visual-audit', 'brief-router', 'copy-lint']);
 
@@ -347,7 +351,8 @@ export function evaluateAnswers(mode, answers = {}, thresholds = THRESHOLDS) {
 
       const isDefectQuestion = mode === 'visual-audit' || mode === 'copy-lint';
       if (isDefectQuestion && p >= thresholds.noulFlagHigh) {
-        flags.push({ key, type: 'noul', status: 'flag', probability: p, confidence: ans.confidence ?? null, uncertain });
+        const status = ADVISORY_NOUL_KEYS.has(key) ? 'warn' : 'flag';
+        flags.push({ key, type: 'noul', status, probability: p, confidence: ans.confidence ?? null, uncertain });
       } else if (isDefectQuestion && uncertain) {
         flags.push({ key, type: 'noul', status: 'uncertain', probability: p, confidence: ans.confidence ?? null, uncertain: true });
       }
