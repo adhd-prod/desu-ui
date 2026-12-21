@@ -183,9 +183,9 @@ test('lint-ui: respects desu-allow and OLED/cutout exemptions', () => {
   assert.equal(findings.length, 0, `expected 0 findings, got ${JSON.stringify(findings)}`);
 });
 
-test('lint-ui CLI: --help shows v1.1.1, missing path and bad --design-md exit 2', () => {
+test('lint-ui CLI: --help shows v1.1.2, missing path and bad --design-md exit 2', () => {
   const helpOut = execFileSync(process.execPath, [SCRIPT, '--help'], { encoding: 'utf8' });
-  assert.ok(helpOut.includes('lint-ui v1.1.1'), `expected lint-ui v1.1.1 in help output, got: ${helpOut.slice(0, 80)}`);
+  assert.ok(helpOut.includes('lint-ui v1.1.2'), `expected lint-ui v1.1.1 in help output, got: ${helpOut.slice(0, 80)}`);
 
   let missingCode = 0;
   try {
@@ -227,3 +227,40 @@ test('lint-ui: Wave 4 regressions — TSX <style> desu-allow comment and low-alp
   assert.equal(pureFindings.length, 1, 'low-alpha scrim rgb(0 0 0 / 0.2) must not trigger; opaque 0.9 must trigger');
   assert.match(pureFindings[0].message, /0\.9/);
 });
+
+test('lint-ui: copy/microcopy-ru distinguishes dative-plural noun «данным» from bureaucratic «данный/*»', () => {
+  const mustPass = [
+    'по данным опроса',
+    'согласно данным статистики',
+    'доступ к данным профиля',
+    'по исходным данным',
+    'по этим данным',
+    'по полученным данным',
+    'по вашим данным',
+    'по нашим данным',
+    'к данным пользователя',
+    'Загружаем данные',
+    'Персональные данные',
+    'База данных',
+  ];
+  for (const phrase of mustPass) {
+    const hits = lintText(`<p>${phrase}</p>`, 'ru-ok.html').filter((f) => f.rule === 'copy/microcopy-ru');
+    assert.equal(hits.length, 0, `expected NO copy/microcopy-ru on "${phrase}", got: ${JSON.stringify(hits)}`);
+  }
+
+  const mustFlag = [
+    'Данный функционал',
+    'Данная форма',
+    'Данное решение',
+    'в данном разделе',
+    'осуществлять данным методом',
+    'удалить данного пользователя',
+    'для данной задачи',
+    'к данному разделу',
+  ];
+  for (const phrase of mustFlag) {
+    const hits = lintText(`<p>${phrase}</p>`, 'ru-bad.html').filter((f) => f.rule === 'copy/microcopy-ru');
+    assert.ok(hits.length >= 1, `expected copy/microcopy-ru to flag "${phrase}"`);
+  }
+});
+

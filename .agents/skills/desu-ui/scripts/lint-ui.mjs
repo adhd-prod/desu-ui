@@ -10,7 +10,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { applyDesignExceptions, loadDesignExceptions } from './design-memory.mjs';
 
-export const LINT_VERSION = '1.1.1';
+export const LINT_VERSION = '1.1.2';
 export const MAX_LINT_FILE_BYTES = 2 * 1024 * 1024;
 const SUPPORTED_EXTS = new Set(['.html', '.htm', '.css', '.scss', '.jsx', '.tsx', '.vue', '.svelte']);
 const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'coverage', '.next', '.nuxt']);
@@ -823,12 +823,51 @@ function lintMarkupRegion(markup, isJsx, baseOffset, rawCssAll, pushFinding) {
       pushFinding('P1', 'copy/microcopy-en', runOffset + badEn.index, `Avoid generic/blaming UI microcopy "${badEn[0]}".`);
     }
 
-    // P1: copy/microcopy-ru (канцелярит — excludes normal noun «данные» / «данных»)
-    const badRu = txt.match(/(?<![А-Яа-яЁё])(?:осуществить|осуществляет|осуществляется|является|являются|в целях|произвести|функционал|(?:данный|данная|данное|данного|данной|данному|данным|данном)(?=\s+[А-Яа-яЁё]))(?![А-Яа-яЁё])/iu);
+    // P1: copy/microcopy-ru (канцелярит — excludes normal noun «данные» / «данных» / dative-plural «данным»)
+    const badRu = findRussianKancelyarit(txt);
     if (badRu) {
-      pushFinding('P1', 'copy/microcopy-ru', runOffset + badRu.index, `Avoid Russian bureaucratic phrasing (канцелярит) "${badRu[0]}".`);
+      pushFinding('P1', 'copy/microcopy-ru', runOffset + badRu.index, `Avoid Russian bureaucratic phrasing (канцелярит) "${badRu.text}".`);
     }
   }
+}
+
+const RU_DATIVE_PREPOSITIONS = new Set(['по', 'к', 'ко', 'согласно', 'благодаря', 'вопреки']);
+const RU_DATIVE_DATA_MODIFIERS = new Set([
+  'этим', 'исходным', 'полученным', 'вашим', 'нашим', 'собранным', 'текущим',
+  'последним', 'новым', 'персональным', 'личным', 'пользовательским',
+  'открытым', 'указанным', 'всем', 'другим', 'имеющимся', 'представленным',
+]);
+const RU_KANCELYARIT_RE = /(?<![А-Яа-яЁё])(?:осуществить|осуществляет|осуществляется|является|являются|в целях|произвести|функционал|(?:данный|данная|данное|данного|данной|данному|данном)(?=\s+[А-Яа-яЁё]))(?![А-Яа-яЁё])/iu;
+const RU_DANNYM_RE = /(?<![А-Яа-яЁё])(данным)(?=\s+([А-Яа-яЁё]+))(?![А-Яа-яЁё])/giu;
+
+function findRussianKancelyarit(txt) {
+  const direct = txt.match(RU_KANCELYARIT_RE);
+  let best = direct ? { text: direct[0], index: direct.index } : null;
+
+  RU_DANNYM_RE.lastIndex = 0;
+  let dm;
+  while ((dm = RU_DANNYM_RE.exec(txt)) !== null) {
+    const idx = dm.index;
+    const beforeSlice = txt.slice(0, idx);
+    const prevWordMatch = beforeSlice.match(/([А-Яа-яЁё]+)\s+$/u);
+    const prevWord = prevWordMatch ? prevWordMatch[1].toLowerCase() : '';
+    const nextWord = dm[2].toLowerCase();
+
+    // Dative plural of noun «данные» ("data"): «по данным», «к данным», «по исходным данным», etc.
+    if (RU_DATIVE_PREPOSITIONS.has(prevWord) || RU_DATIVE_DATA_MODIFIERS.has(prevWord)) {
+      continue;
+    }
+
+    // Bureaucratic instrumental singular adjective («данным методом/способом/полем/...»)
+    if (/(?:ом|ем|ём|ой|ей|ью)$/i.test(nextWord)) {
+      if (!best || idx < best.index) {
+        best = { text: dm[1], index: idx };
+      }
+      break;
+    }
+  }
+
+  return best;
 }
 
 function lintJsRegion(jsText, fullText, baseOffset, pushFinding) {
