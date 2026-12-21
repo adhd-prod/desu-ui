@@ -569,15 +569,21 @@ function lintCssRegion(rawCss, fullText, fullLines, baseOffset, pushFinding) {
       pushFinding('P1', 'layout/vh-without-svh', baseOffset + bodyStart + vhMatch.index, 'Use 100svh/100dvh alongside or instead of 100vh for mobile viewport safety.');
     }
 
-    // P1: color/pure-black-white
+    // P1: color/pure-black-white (skip low-alpha translucent scrims < 0.85)
     pureRe.lastIndex = 0;
     let pm;
     while ((pm = pureRe.exec(body)) !== null) {
+      const token = pm[1];
+      const alphaMatch = token.match(/(?:,|\/)\s*([0-9.]+)(%?)\s*\)$/);
+      if (alphaMatch) {
+        const aVal = alphaMatch[2] === '%' ? Number(alphaMatch[1]) / 100 : Number(alphaMatch[1]);
+        if (Number.isFinite(aVal) && aVal < 0.85) continue;
+      }
       const idx = baseOffset + bodyStart + pm.index;
       const { line } = lineColFromIndex(fullText, idx);
       const lineText = (fullLines[line - 1] || '') + ' ' + (fullLines[line - 2] || '');
       if (/\b(?:OLED|cutout)\b/i.test(lineText)) continue;
-      pushFinding('P1', 'color/pure-black-white', idx, `Avoid pure ${pm[1]}; prefer tinted OKLCH neutral tokens (or mark OLED/cutout).`);
+      pushFinding('P1', 'color/pure-black-white', idx, `Avoid pure ${token}; prefer tinted OKLCH neutral tokens (or mark OLED/cutout).`);
     }
   }
 
@@ -841,6 +847,17 @@ export function lintText(content, filePath = 'input.html') {
   const ext = path.extname(filePath).toLowerCase() || '.html';
   const comments = extractComments(normalized, ext);
   const regions = splitRegions(normalized, ext);
+  // Also extract CSS /* ... */ comments inside JS/TSX CSS template-literal regions
+  if (ext === '.js' || ext === '.jsx' || ext === '.ts' || ext === '.tsx') {
+    for (const r of regions) {
+      if (r.kind !== 'css') continue;
+      for (const cm of r.text.matchAll(/\/\*[\s\S]*?\*\//g)) {
+        const startLine = lineColFromIndex(normalized, r.offset + cm.index).line;
+        const endLine = lineColFromIndex(normalized, r.offset + cm.index + cm[0].length).line;
+        comments.push({ startLine, endLine, text: cm[0] });
+      }
+    }
+  }
   const rawCssAll = regions.filter((r) => r.kind === 'css').map((r) => r.text).join('\n');
 
   const findings = [];

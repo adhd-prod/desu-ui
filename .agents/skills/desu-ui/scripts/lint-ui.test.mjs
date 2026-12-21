@@ -203,3 +203,27 @@ test('lint-ui CLI: --help shows v1.1.1, missing path and bad --design-md exit 2'
   }
   assert.equal(badDesignMdCode, 2);
 });
+
+test('lint-ui: Wave 4 regressions — TSX <style> desu-allow comment and low-alpha scrim exemption', () => {
+  const tsx = `
+    export function Modal() {
+      return (
+        <div>
+          <style>{\`
+            .no-comment:focus { outline: none; }
+            /* desu-allow: a11y/outline-none */
+            .with-comment:focus { outline: none; }
+            .scrim { background: rgb(0 0 0 / 0.2); }
+            .opaque { background: rgb(0 0 0 / 0.9); }
+          \`}</style>
+        </div>
+      );
+    }
+  `;
+  const findings = lintText(tsx, 'modal.tsx');
+  const outlineFindings = findings.filter((f) => f.rule === 'a11y/outline-none');
+  assert.equal(outlineFindings.length, 1, 'only uncommented outline:none should fire in TSX <style> template');
+  const pureFindings = findings.filter((f) => f.rule === 'color/pure-black-white');
+  assert.equal(pureFindings.length, 1, 'low-alpha scrim rgb(0 0 0 / 0.2) must not trigger; opaque 0.9 must trigger');
+  assert.match(pureFindings[0].message, /0\.9/);
+});

@@ -106,6 +106,9 @@ test('audit-render: live browser check on bad vs good fixtures (runs when Chromi
       const size = fs.statSync(fullPath).size;
       assert.ok(size > 5 * 1024, `expected ${file} > 5 KB, got ${size} bytes`);
     }
+    const dl = fs.readFileSync(path.join(tmpOut, 'desktop-1440-light.jpg'));
+    const dd = fs.readFileSync(path.join(tmpOut, 'desktop-1440-dark.jpg'));
+    assert.notEqual(Buffer.compare(dl, dd), 0, 'light and dark desktop screenshots must actually differ');
   } finally {
     fs.rmSync(tmpOut, { recursive: true, force: true });
   }
@@ -135,6 +138,7 @@ test('audit-render: torture-ugc-multirow-dark.html dark-mode gates, --no-cta-che
       'render/hue-count',
       'render/contrast',
       'render/gradient-contrast-unverified',
+      'render/overflow-x',
     ]) {
       assert.ok(gates.has(g), `expected gate ${g} on torture fixture; got: ${[...gates].join(', ')}`);
     }

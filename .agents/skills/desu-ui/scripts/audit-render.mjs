@@ -453,6 +453,7 @@ const DOM_PROBE_EXPRESSION = `(() => {
   return {
     vw,
     vh,
+    scrollWidth: Math.round(document.documentElement.scrollWidth),
     rootColorScheme,
     rootCanvasUnset,
     docOverflow,
@@ -498,15 +499,18 @@ function scoreProbeResult(viewport, probe, consoleErrors, { colorScheme = 'light
     findings.push({ viewport: vp, colorScheme, severity: 'P0', gate: 'render/console-error', selector: 'window', message: msg });
   }
 
-  // Horizontal overflow (P0)
-  if (probe.docOverflow > 1 || (probe.clippedX && probe.maxRight > probe.vw + 2)) {
+  // Horizontal overflow (P0) — compare against requested viewport.width as well as innerWidth (handles mobile layout-viewport expansion)
+  const targetVw = Math.min(probe.vw, viewport.width);
+  const actualScrollWidth = typeof probe.scrollWidth === 'number' ? probe.scrollWidth : probe.vw + probe.docOverflow;
+  const effectiveExcess = Math.max(probe.docOverflow, actualScrollWidth - viewport.width);
+  if (effectiveExcess > 1 || probe.maxRight > targetVw + 2) {
     findings.push({
       viewport: vp,
       colorScheme,
       severity: 'P0',
       gate: 'render/overflow-x',
       selector: probe.overflowOffender || 'html',
-      message: `Horizontal overflow detected (scrollWidth excess=${probe.docOverflow}px, maxRight=${probe.maxRight}px > ${probe.vw}px).`,
+      message: `Horizontal overflow detected (scrollWidth excess=${effectiveExcess}px, maxRight=${probe.maxRight}px > ${targetVw}px).`,
     });
   }
 
@@ -871,7 +875,15 @@ async function runWithCdpPipe(chromeBin, targetUrl, { outDir, reducedMotion, tim
 
           if (themeAttr) {
             await send('Runtime.evaluate', {
-              expression: `document.documentElement.setAttribute(${JSON.stringify(themeAttr.name)}, ${JSON.stringify(themeAttr.value)})`,
+              expression: `(() => {
+                const s = document.createElement('style');
+                s.id = '__desu_no_trans';
+                s.textContent = '*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important;}';
+                document.head.appendChild(s);
+                document.documentElement.setAttribute(${JSON.stringify(themeAttr.name)}, ${JSON.stringify(themeAttr.value)});
+                void document.documentElement.offsetHeight;
+                s.remove();
+              })()`,
             }, sessionId);
           }
 
@@ -974,7 +986,13 @@ async function runWithPlaywright(playwright, targetUrl, { outDir, reducedMotion,
           await page.goto(targetUrl, { waitUntil: 'load', timeout: timeoutMs });
           if (themeAttr) {
             await page.evaluate(({ name, value }) => {
+              const s = document.createElement('style');
+              s.id = '__desu_no_trans';
+              s.textContent = '*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important;}';
+              document.head.appendChild(s);
               document.documentElement.setAttribute(name, value);
+              void document.documentElement.offsetHeight;
+              s.remove();
             }, themeAttr);
           }
           await page.evaluate(() => Promise.resolve(document.fonts?.ready).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
