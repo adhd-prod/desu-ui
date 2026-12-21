@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { evaluateContrast, parseColor } from './contrast.mjs';
+import { evaluateContrast, evaluateContrastRgba, parseColor } from './contrast.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -228,4 +228,31 @@ test('contrast.mjs: fixes oklch hue interpolation, transparent >100% normalizati
   assert.ok(parseColor('color-mix(in oklch shorter hue, red, blue)').a === 1);
   assert.throws(() => parseColor('color-mix(in oklch longer hue, red, blue)'), /Unsupported color-mix\(\) hue interpolation modifier/);
   assert.throws(() => parseColor('color-mix(in oklch increasing hue, red, blue)'), /Unsupported color-mix\(\) hue interpolation modifier/);
+});
+
+test('contrast.mjs: supports color(srgb ...), angle units, short/alpha hex, legacy rgba(), and evaluateContrastRgba', () => {
+  const srgb = parseColor('color(srgb 0.1 0.2 0.3 / 0.5)');
+  assert.equal(srgb.r, 0.1);
+  assert.equal(srgb.g, 0.2);
+  assert.equal(srgb.b, 0.3);
+  assert.equal(srgb.a, 0.5);
+
+  const srgbPct = parseColor('color(srgb 100% 50% none / 80%)');
+  assert.equal(srgbPct.r, 1);
+  assert.equal(srgbPct.g, 0.5);
+  assert.equal(srgbPct.b, 0);
+  assert.equal(srgbPct.a, 0.8);
+
+  const c1 = parseColor('oklch(0.6 0.12 0.5turn)');
+  const c2 = parseColor('oklch(0.6 0.12 180deg)');
+  assert.ok(Math.abs(c1.r - c2.r) < 0.002 && Math.abs(c1.g - c2.g) < 0.002);
+
+  const hex4 = parseColor('#0f08');
+  assert.ok(hex4.g === 1 && Math.abs(hex4.a - (0x88 / 255)) < 0.002);
+
+  const rgba = parseColor('rgba(16, 24, 40, 0.75)');
+  assert.equal(rgba.a, 0.75);
+
+  const direct = evaluateContrastRgba({ r: 0.08, g: 0.09, b: 0.12, a: 1 }, { r: 0.96, g: 0.97, b: 0.98, a: 1 });
+  assert.ok(direct.wcagAA.normalText, `Expected AA pass, got ${direct.wcagRatio}`);
 });

@@ -330,8 +330,21 @@ export function parseColor(input) {
     return { r: rgb.r, g: rgb.g, b: rgb.b, a: parseAlpha(alphaPart), outOfGamut: rgb.outOfGamut };
   }
 
+  const colorSrgbMatch = s.match(/^color\(\s*srgb\s+(.+)\)$/s);
+  if (colorSrgbMatch) {
+    const [channels, alphaPart] = colorSrgbMatch[1].split('/').map((x) => x.trim());
+    const parts = channels.split(/\s+/).filter(Boolean);
+    if (parts.length < 3) throw new Error(`Invalid color(srgb ...) color: ${input}`);
+    const ch = (v) => {
+      if (v === 'none') return 0;
+      return clamp01(v.endsWith('%') ? parseNum(v) / 100 : parseNum(v));
+    };
+    const a = alphaPart ? parseAlpha(alphaPart) : 1;
+    return { r: ch(parts[0]), g: ch(parts[1]), b: ch(parts[2]), a, outOfGamut: false };
+  }
+
   throw new Error(
-    `Unsupported format (use #hex, rgb(), hsl(), oklab(), oklch(), white/black/transparent, or color-mix()): ${input}`
+    `Unsupported format (use #hex, rgb(), hsl(), oklab(), oklch(), color(srgb ...), white/black/transparent, or color-mix()): ${input}`
   );
 }
 
@@ -372,15 +385,11 @@ function apcaLc(fg, bg) {
   return out * 100;
 }
 
-export function evaluateContrast(fgInput, bgInput, canvasInput) {
-  const rawFg = parseColor(fgInput);
-  const rawBg = parseColor(bgInput);
+export function evaluateContrastRgba(rawFg, rawBg, parsedCanvas = null) {
   const warnings = [];
-
   let baseCanvas = { r: 1, g: 1, b: 1, a: 1, outOfGamut: false };
   let explicitCanvas = false;
-  if (canvasInput) {
-    const parsedCanvas = parseColor(canvasInput);
+  if (parsedCanvas) {
     baseCanvas = parsedCanvas.a < 1 ? composite(parsedCanvas, baseCanvas) : parsedCanvas;
     explicitCanvas = true;
     if (parsedCanvas.outOfGamut) warnings.push('Canvas clamped outside sRGB gamut');
@@ -414,11 +423,23 @@ export function evaluateContrast(fgInput, bgInput, canvasInput) {
   };
 }
 
+export function evaluateContrast(fgInput, bgInput, canvasInput) {
+  const rawFg = parseColor(fgInput);
+  const rawBg = parseColor(bgInput);
+  const parsedCanvas = canvasInput ? parseColor(canvasInput) : null;
+  return evaluateContrastRgba(rawFg, rawBg, parsedCanvas);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , fgArg, bgArg, canvasArg] = process.argv;
   if (!fgArg || !bgArg) {
     console.error('Usage: node contrast.mjs "<fg>" "<bg>" ["<canvas>"]');
     process.exit(1);
   }
-  console.log(JSON.stringify(evaluateContrast(fgArg, bgArg, canvasArg), null, 2));
+  try {
+    console.log(JSON.stringify(evaluateContrast(fgArg, bgArg, canvasArg), null, 2));
+  } catch (err) {
+    console.error(`Error: ${err.message}`);
+    process.exit(1);
+  }
 }

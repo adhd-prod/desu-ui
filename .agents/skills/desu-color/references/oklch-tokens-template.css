@@ -30,7 +30,7 @@
   --accent-fill: var(--accent-fill-light);
   --on-accent: var(--ink-dark);
   --accent-text: var(--accent-text-light);
-  --accent-surface: oklch(0.47 0.145 255 / 0.10);
+  --accent-surface: color-mix(in oklch, var(--accent-fill) 10%, transparent);
 
   /* Status Tokens (Flipped Contrast + separated L & teal-shifted success for colorblind safety) */
   --status-error-text: oklch(0.48 0.165 24);
@@ -63,7 +63,7 @@
   --accent-fill: var(--accent-fill-dark);
   --on-accent: var(--ink-light);
   --accent-text: var(--accent-text-dark);
-  --accent-surface: oklch(0.76 0.115 255 / 0.12);
+  --accent-surface: color-mix(in oklch, var(--accent-fill) 12%, transparent);
 
   /* Status Tokens (verified across dark surfaces; separated L + teal-shifted success) */
   --status-error-text: oklch(0.81 0.105 22);
