@@ -7,6 +7,20 @@
 
 Agent skills and zero-dependency verification tools for designing, building, and auditing **web UI (HTML/CSS/JS)** — covering **App / Utility Tools**, **Community / Hybrid Interactive Apps**, and **Brand / Storefront / Editorial** sites — combining disciplined art direction, `oklch()` color optics, cross-session `DESIGN.md` memory, Cyrillic/EN microcopy craft, and machine-verified deterministic gates.
 
+## Before / After Showcase
+
+A `glance-fp` redesign compared at **390px on mobile** and **1440px on desktop**, in light and dark modes.
+
+### Mobile · 390px
+
+![Mobile before-and-after comparison in light and dark modes](assets/showcase/mobile-before-after.png)
+
+### Desktop · 1440px
+
+![Desktop before-and-after comparison in light and dark modes](assets/showcase/desktop-before-after.png)
+
+The redesign gives scan results a clearer primary surface, groups secondary telemetry and comparison into distinct sections, and keeps the same reading order as the layout moves from desktop to mobile. The captures show a CDN-unavailable state, so they demonstrate layout and hierarchy rather than a successful scan.
+
 ## What's New in `v1.1.2`
 
 - **Hardened Static Linter (`lint-ui.mjs`):** CSS Color 4 pure-black/white detection (`rgb(0 0 0)`, `rgb(255 255 255)`, `rgb(0 0 0 / 0.9)`), multiline JSX generic safety, tightened Russian pluralization (teens/decimals) and `Данный`/`Данная` канцелярит matching, accurate multi-depth nested-border counting, strict comment-only `desu-allow`, and `--design-md <path>`.
