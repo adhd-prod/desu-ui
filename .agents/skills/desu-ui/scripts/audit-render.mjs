@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency headless browser render gate for desu-ui v1.1.0.
+ * Zero-dependency headless browser render gate for desu-ui v1.1.1.
  *
  * Dual-driver auto-detection:
  *  1. Optional Playwright (dynamic import('playwright') if installed)
@@ -14,8 +14,11 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { composite, evaluateContrastRgba, parseColor } from '../../desu-color/scripts/contrast.mjs';
+import { loadDesignExceptions, applyDesignExceptions } from './design-memory.mjs';
 
-export const AUDIT_VERSION = '1.1.0';
+export const AUDIT_VERSION = '1.1.1';
+
+export const VALID_COLOR_SCHEMES = Object.freeze(['light', 'dark', 'both']);
 
 export const VIEWPORTS = Object.freeze([
   { name: 'desktop', width: 1440, height: 900, mobile: false },
@@ -28,12 +31,18 @@ Usage:
   node .agents/skills/desu-ui/scripts/audit-render.mjs <url-or-html-file> [options]
 
 Options:
-  --out <dir>          Save compressed JPEG screenshots (desktop-1440.jpg, mobile-390.jpg)
-  --json               Emit machine-readable JSON to stdout
-  --strict             Treat P1 findings as failing exit status (exit 1)
-  --reduced-motion     Emulate prefers-reduced-motion: reduce
-  --timeout <ms>       Navigation timeout in ms (default: 15000)
-  --help, -h           Show this help and exit 0
+  --out <dir>                    Save compressed JPEG screenshots (desktop-1440.jpg, mobile-390.jpg;
+                                 or *-light.jpg / *-dark.jpg when --color-scheme both)
+  --color-scheme <light|dark|both>
+                                 Emulate prefers-color-scheme (default: light)
+  --theme-attr <attr=value>      Optional explicit attribute set on <html> (e.g. data-theme=dark)
+  --design-md <path>             Path to DESIGN.md for exception suppression (P1/P2 only; never P0)
+  --no-cta-check                 Skip primary CTA presence/fold check (for pure passive reader pages)
+  --json                         Emit machine-readable JSON to stdout
+  --strict                       Treat P1 findings as failing exit status (exit 1)
+  --reduced-motion               Emulate prefers-reduced-motion: reduce
+  --timeout <ms>                 Navigation timeout in ms (positive integer, default: 15000)
+  --help, -h                     Show this help and exit 0
 
 Exit codes:
   0  Clean (0 P0 findings; and 0 P1 findings when --strict)
@@ -62,6 +71,15 @@ export function detectChromiumBinary(env = process.env) {
   return null;
 }
 
+async function defaultLoadPlaywright(env = process.env) {
+  if (env.DESU_SKIP_PLAYWRIGHT) return null;
+  try {
+    return await import('playwright');
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Pure parser for NUL-delimited CDP --remote-debugging-pipe framing.
  * Exported for deterministic unit testing.
@@ -82,12 +100,32 @@ export function createNulFrameDecoder(onMessage) {
 }
 
 /**
+ * Parse --theme-attr <attr=value> into { name, value } or null if invalid.
+ */
+export function parseThemeAttr(raw) {
+  if (typeof raw !== 'string') return null;
+  const eq = raw.indexOf('=');
+  if (eq <= 0) return null;
+  const name = raw.slice(0, eq).trim();
+  const value = raw.slice(eq + 1);
+  if (!name || !/^[a-zA-Z_:][a-zA-Z0-9_.:-]*$/.test(name)) return null;
+  return { name, value };
+}
+
+/**
  * Browser-side DOM measurement probe (executed via Runtime.evaluate or page.evaluate).
  * Purely reads rendered geometry and computed styles; contrast math runs in Node via contrast.mjs.
  */
 const DOM_PROBE_EXPRESSION = `(() => {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+  const isTransparent = (c) => !c || c === 'rgba(0, 0, 0, 0)' || c === 'transparent';
+  const parseAlpha = (c) => {
+    if (isTransparent(c)) return 0;
+    const m = c.match(/rgba?\\([^)]+?[,/]\\s*([0-9.]+)\\s*\\)/);
+    if (m) return parseFloat(m[1]);
+    return 1;
+  };
   const isVisible = (el) => {
     const style = getComputedStyle(el);
     if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) return false;
@@ -102,11 +140,24 @@ const DOM_PROBE_EXPRESSION = `(() => {
       : '';
     return tag + id + cls;
   };
+  const rgbToChroma = (c) => {
+    if (isTransparent(c)) return 0;
+    const nums = c.match(/[0-9.]+/g);
+    if (!nums || nums.length < 3) return 0;
+    const r = parseFloat(nums[0]) / 255;
+    const g = parseFloat(nums[1]) / 255;
+    const b = parseFloat(nums[2]) / 255;
+    return Math.max(r, g, b) - Math.min(r, g, b);
+  };
+
+  // Root canvas / color-scheme detection (B8)
+  const htmlStyle = getComputedStyle(document.documentElement);
+  const bodyStyle = getComputedStyle(document.body);
+  const rootColorScheme = htmlStyle.colorScheme || bodyStyle.colorScheme || 'normal';
+  const rootCanvasUnset = isTransparent(htmlStyle.backgroundColor) && isTransparent(bodyStyle.backgroundColor);
 
   // 1. Horizontal overflow (including hidden/clip cheat detection)
   const docOverflow = document.documentElement.scrollWidth - vw;
-  const htmlStyle = getComputedStyle(document.documentElement);
-  const bodyStyle = getComputedStyle(document.body);
   const clippedX = ['hidden', 'clip'].includes(htmlStyle.overflowX) || ['hidden', 'clip'].includes(bodyStyle.overflowX);
   let maxRight = vw;
   let overflowOffender = null;
@@ -119,8 +170,13 @@ const DOM_PROBE_EXPRESSION = `(() => {
     }
   }
 
-  // 2. Visible text nodes for WCAG/APCA contrast
+  // 2. Visible text nodes for WCAG/APCA contrast (B6 dedup + 400 cap, B7 opacity + gradient)
   const textSamples = [];
+  const seenTextSigs = new Set();
+  const MAX_TEXT_SAMPLES = 400;
+  let contrastTotalUnique = 0;
+  let contrastTruncated = false;
+
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
@@ -129,28 +185,57 @@ const DOM_PROBE_EXPRESSION = `(() => {
     if (!el || !isVisible(el)) continue;
     const style = getComputedStyle(el);
     const bgStack = [];
+    let effectiveOpacity = 1;
+    let unverifiedGradient = false;
+    let hitOpaqueBg = false;
     let cur = el;
     while (cur && cur.nodeType === 1) {
-      const bg = getComputedStyle(cur).backgroundColor;
-      if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
-        bgStack.push(bg);
+      const cs = getComputedStyle(cur);
+      const op = parseFloat(cs.opacity);
+      if (Number.isFinite(op)) effectiveOpacity *= op;
+      if (!hitOpaqueBg) {
+        const bgImg = cs.backgroundImage || '';
+        if (bgImg.includes('gradient(')) {
+          unverifiedGradient = true;
+        }
+        const bg = cs.backgroundColor;
+        if (!isTransparent(bg)) {
+          bgStack.push(bg);
+          if (parseAlpha(bg) >= 1) hitOpaqueBg = true;
+        }
       }
       cur = cur.parentElement;
     }
+    if (effectiveOpacity === 0) continue;
+
+    const sel = shortSel(el);
+    const fontSize = parseFloat(style.fontSize) || 16;
+    const fontWeight = parseInt(style.fontWeight, 10) || 400;
+    const opKey = effectiveOpacity.toFixed(3);
+    const sig = sel + '|' + style.color + '|' + bgStack.join('>') + '|' + fontSize + '|' + fontWeight + '|' + opKey + '|' + (unverifiedGradient ? '1' : '0');
+    if (seenTextSigs.has(sig)) continue;
+    seenTextSigs.add(sig);
+    contrastTotalUnique += 1;
+    if (textSamples.length >= MAX_TEXT_SAMPLES) {
+      contrastTruncated = true;
+      continue;
+    }
     textSamples.push({
-      selector: shortSel(el),
+      selector: sel,
       fg: style.color,
       bgStack,
-      fontSize: parseFloat(style.fontSize) || 16,
-      fontWeight: parseInt(style.fontWeight, 10) || 400,
+      fontSize,
+      fontWeight,
+      effectiveOpacity: Number(opKey),
+      unverifiedGradient,
       sample: node.nodeValue.trim().slice(0, 40),
     });
-    if (textSamples.length >= 120) break;
   }
 
   // 3. Hit targets (WCAG 2.5.8)
   const hitTargets = [];
   const interactive = [...document.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]')].filter(isVisible);
+  const hasInteractive = interactive.length > 0 || document.querySelectorAll('form').length > 0;
   for (const el of interactive) {
     const r = el.getBoundingClientRect();
     const style = getComputedStyle(el);
@@ -178,12 +263,49 @@ const DOM_PROBE_EXPRESSION = `(() => {
     });
   }
 
-  // 5. Primary CTA above the fold
-  const ctaEl = document.querySelector('[data-primary-cta], .btn-primary, button[type="submit"]');
+  // 5. Primary CTA above the fold (B3)
   let primaryCta = null;
-  if (ctaEl && isVisible(ctaEl)) {
-    const r = ctaEl.getBoundingClientRect();
-    primaryCta = { selector: shortSel(ctaEl), top: Math.round(r.top), bottom: Math.round(r.bottom), aboveFold: r.top < vh && r.bottom > 0 };
+  const explicitCta = [...document.querySelectorAll('[data-primary-cta], .btn-primary, button[type="submit"], a.primary')].find(isVisible);
+  if (explicitCta) {
+    const r = explicitCta.getBoundingClientRect();
+    primaryCta = {
+      selector: shortSel(explicitCta),
+      top: Math.round(r.top),
+      bottom: Math.round(r.bottom),
+      aboveFold: r.top < vh && r.bottom > 0,
+      inferred: false,
+    };
+  } else {
+    // Visually prominent filled accent button/link above the fold
+    for (const el of document.querySelectorAll('button, a[href], [role="button"]')) {
+      if (!isVisible(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.height < 32 || r.width < 64 || r.top >= vh || r.bottom <= 0) continue;
+      const cs = getComputedStyle(el);
+      const bg = cs.backgroundColor;
+      if (isTransparent(bg) || parseAlpha(bg) < 0.85) continue;
+      let parentBg = null;
+      let p = el.parentElement;
+      while (p && p.nodeType === 1) {
+        const pbg = getComputedStyle(p).backgroundColor;
+        if (!isTransparent(pbg)) { parentBg = pbg; break; }
+        p = p.parentElement;
+      }
+      const sameAsParent = parentBg && bg === parentBg;
+      if (sameAsParent) continue;
+      const chroma = rgbToChroma(bg);
+      // Prominent if saturated fill OR high-contrast filled button distinct from parent surface
+      if (chroma >= 0.12 || (parentBg && bg !== parentBg)) {
+        primaryCta = {
+          selector: shortSel(el),
+          top: Math.round(r.top),
+          bottom: Math.round(r.bottom),
+          aboveFold: true,
+          inferred: true,
+        };
+        break;
+      }
+    }
   }
 
   // 6. Nested bordered-container depth (>= 3)
@@ -192,7 +314,7 @@ const DOM_PROBE_EXPRESSION = `(() => {
     const bw = Math.min(parseFloat(s.borderTopWidth), parseFloat(s.borderRightWidth), parseFloat(s.borderBottomWidth), parseFloat(s.borderLeftWidth));
     if (bw < 1) return false;
     if (s.borderTopStyle === 'none') return false;
-    return s.borderTopColor !== 'rgba(0, 0, 0, 0)' && s.borderTopColor !== 'transparent';
+    return !isTransparent(s.borderTopColor);
   };
   let maxBorderDepth = 0;
   let deepestBorderSel = null;
@@ -210,7 +332,7 @@ const DOM_PROBE_EXPRESSION = `(() => {
     }
   }
 
-  // 7. Mixed radius among sibling interactive controls
+  // 7. Mixed radius among sibling interactive controls (B4: 4-24px)
   const mixedRadius = [];
   const checkedParents = new Set();
   for (const el of interactive) {
@@ -225,43 +347,105 @@ const DOM_PROBE_EXPRESSION = `(() => {
       const r = s.getBoundingClientRect();
       const rad = parseFloat(getComputedStyle(s).borderTopLeftRadius) || 0;
       if (rad >= 999 || (r.height > 0 && rad >= r.height / 2 - 1 && r.height <= 60)) hasPill = true;
-      else if (rad >= 4 && rad <= 10) hasRect = true;
+      else if (rad >= 4 && rad <= 24) hasRect = true;
     }
     if (hasPill && hasRect) mixedRadius.push(shortSel(p));
   }
 
-  // 8. Pill/tag background colors per container (for hue count in Node)
+  // 8. Nested/Tailwind/scattered chromatic pill/tag background colors per subtree (B5)
   const badgeGroups = [];
-  for (const container of document.querySelectorAll('div, ul, section, article')) {
-    const pills = [...container.children].filter((c) => isVisible(c) && /pill|badge|tag|chip/i.test(String(c.className)));
-    if (pills.length >= 4) {
-      badgeGroups.push({
-        selector: shortSel(container),
-        colors: pills.map((p) => getComputedStyle(p).backgroundColor),
-      });
+  const tagCandidates = [];
+  for (const el of document.querySelectorAll('span, a, li, div, label, button')) {
+    if (!isVisible(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height <= 0 || r.height > 36 || r.width <= 0 || r.width > 260) continue;
+    // Skip elements containing other block elements
+    const txt = (el.textContent || '').trim();
+    if (txt.length < 1 || txt.length > 32) continue;
+    const bg = getComputedStyle(el).backgroundColor;
+    if (isTransparent(bg)) continue;
+    if (rgbToChroma(bg) < 0.08) continue;
+    // Prefer leaf-most chip element if parent also matched with identical text
+    tagCandidates.push({ el, bg });
+  }
+  const tagSet = new Set(tagCandidates.map((t) => t.el));
+  const leafTags = tagCandidates.filter((t) => {
+    for (const child of t.el.querySelectorAll('*')) {
+      if (tagSet.has(child)) return false;
+    }
+    return true;
+  });
+
+  // Group leaf chromatic tags into containers (deepest first; skip outer wrapper if inner container already has >=4)
+  const allContainers = [...document.querySelectorAll('div, ul, ol, section, article, aside, header, nav, footer')];
+  const containerTagMap = new Map();
+  for (const tag of leafTags) {
+    let p = tag.el.parentElement;
+    while (p && p !== document.body) {
+      if (p.matches('div, ul, ol, section, article, aside, header, nav, footer')) {
+        if (!containerTagMap.has(p)) containerTagMap.set(p, []);
+        containerTagMap.get(p).push(tag.bg);
+      }
+      p = p.parentElement;
     }
   }
+  const flaggedContainers = new Set();
+  for (let i = allContainers.length - 1; i >= 0; i -= 1) {
+    const c = allContainers[i];
+    const colors = containerTagMap.get(c);
+    if (!colors || colors.length < 4) continue;
+    let hasFlaggedChild = false;
+    for (const fc of flaggedContainers) {
+      if (c.contains(fc)) { hasFlaggedChild = true; break; }
+    }
+    if (hasFlaggedChild) continue;
+    flaggedContainers.add(c);
+    badgeGroups.push({
+      selector: shortSel(c),
+      colors,
+    });
+  }
 
-  // 9. Stretched grid card dead-void ratio
+  // 9. Stretched grid/flex card dead-void ratio per row (B2)
   const deadVoids = [];
-  for (const grid of document.querySelectorAll('main, section, div')) {
+  for (const grid of document.querySelectorAll('main, section, div, ul')) {
     const gs = getComputedStyle(grid);
     if (gs.display !== 'grid' && gs.display !== 'flex') continue;
-    const cards = [...grid.children].filter((c) => isVisible(c) && c.getBoundingClientRect().height >= 180);
+    const cards = [...grid.children].filter((c) => isVisible(c) && c.getBoundingClientRect().height >= 140);
     if (cards.length < 2) continue;
-    const heights = cards.map((c) => c.getBoundingClientRect().height);
-    const sameRowHeight = Math.abs(Math.max(...heights) - Math.min(...heights)) <= 4;
-    if (!sameRowHeight) continue;
+
+    // Group cards into rows by vertical top position (<= 8px tolerance)
+    const rows = [];
     for (const card of cards) {
       const cr = card.getBoundingClientRect();
+      let row = rows.find((rw) => Math.abs(rw.top - cr.top) <= 8);
+      if (!row) {
+        row = { top: cr.top, items: [] };
+        rows.push(row);
+      }
       const padBottom = parseFloat(getComputedStyle(card).paddingBottom) || 0;
       const kids = [...card.children].filter(isVisible);
-      if (kids.length === 0) continue;
-      const lastBottom = Math.max(...kids.map((k) => k.getBoundingClientRect().bottom));
-      const voidPx = (cr.bottom - padBottom) - lastBottom;
-      const ratio = voidPx / cr.height;
-      if (voidPx > 80 && ratio > 0.4) {
-        deadVoids.push({ selector: shortSel(card), voidPx: Math.round(voidPx), ratio: Number(ratio.toFixed(2)) });
+      const lastBottom = kids.length > 0 ? Math.max(...kids.map((k) => k.getBoundingClientRect().bottom)) : cr.top;
+      const voidPx = kids.length > 0 ? (cr.bottom - padBottom) - lastBottom : 0;
+      const ratio = cr.height > 0 ? voidPx / cr.height : 0;
+      row.items.push({ card, height: cr.height, voidPx, ratio, hasKids: kids.length > 0 });
+    }
+
+    for (const row of rows) {
+      if (row.items.length < 2) continue;
+      const maxH = Math.max(...row.items.map((it) => it.height));
+      for (const it of row.items) {
+        if (!it.hasKids) continue;
+        // Stretched to row height with large bottom dead void while sibling is fuller
+        const stretched = Math.abs(it.height - maxH) <= 6;
+        const siblingFuller = row.items.some((other) => other !== it && other.ratio < it.ratio - 0.12);
+        if (stretched && siblingFuller && it.voidPx >= 80 && it.ratio >= 0.35) {
+          deadVoids.push({
+            selector: shortSel(it.card),
+            voidPx: Math.round(it.voidPx),
+            ratio: Number(it.ratio.toFixed(2)),
+          });
+        }
       }
     }
   }
@@ -269,12 +453,18 @@ const DOM_PROBE_EXPRESSION = `(() => {
   return {
     vw,
     vh,
+    rootColorScheme,
+    rootCanvasUnset,
     docOverflow,
     clippedX,
     maxRight: Math.round(maxRight),
     overflowOffender,
     textSamples,
+    contrastSampled: textSamples.length,
+    contrastTotalUnique,
+    contrastTruncated,
     hitTargets,
+    hasInteractive,
     images,
     primaryCta,
     maxBorderDepth,
@@ -299,19 +489,20 @@ function rgbToHueChroma(c) {
   return { saturated: true, hue: h };
 }
 
-function scoreProbeResult(viewport, probe, consoleErrors) {
+function scoreProbeResult(viewport, probe, consoleErrors, { colorScheme = 'light', ctaCheck = true } = {}) {
   const findings = [];
   const vp = viewport.name;
 
   // Console errors (P0)
   for (const msg of consoleErrors) {
-    findings.push({ viewport: vp, severity: 'P0', gate: 'render/console-error', selector: 'window', message: msg });
+    findings.push({ viewport: vp, colorScheme, severity: 'P0', gate: 'render/console-error', selector: 'window', message: msg });
   }
 
   // Horizontal overflow (P0)
   if (probe.docOverflow > 1 || (probe.clippedX && probe.maxRight > probe.vw + 2)) {
     findings.push({
       viewport: vp,
+      colorScheme,
       severity: 'P0',
       gate: 'render/overflow-x',
       selector: probe.overflowOffender || 'html',
@@ -319,12 +510,62 @@ function scoreProbeResult(viewport, probe, consoleErrors) {
     });
   }
 
-  // Contrast (P0) via contrast.mjs
+  // Root canvas background unset notice (B8)
+  const isDarkEffective =
+    colorScheme === 'dark' ||
+    (typeof probe.rootColorScheme === 'string' && /\bdark\b/i.test(probe.rootColorScheme) && !/\blight\b/i.test(probe.rootColorScheme));
+
+  if (probe.rootCanvasUnset) {
+    findings.push({
+      viewport: vp,
+      colorScheme,
+      severity: 'P2',
+      gate: 'render/root-canvas-unset',
+      selector: 'html, body',
+      message: `Root canvas background is transparent; compositing text against ${isDarkEffective ? '#121212 (dark fallback)' : '#FFFFFF (light fallback)'}.`,
+    });
+  }
+
+  // Contrast truncation warning (B6)
+  if (probe.contrastTruncated) {
+    findings.push({
+      viewport: vp,
+      colorScheme,
+      severity: 'P2',
+      gate: 'render/contrast-truncated',
+      selector: 'document',
+      message: `Sampled ${probe.contrastSampled} of ${probe.contrastTotalUnique} unique text style signatures (cap: 400).`,
+    });
+  }
+
+  // Contrast (P0) via contrast.mjs with cumulative opacity (B7) and dark root fallback (B8)
+  const baseCanvas = isDarkEffective
+    ? { r: 18 / 255, g: 18 / 255, b: 18 / 255, a: 1 }
+    : { r: 1, g: 1, b: 1, a: 1 };
+
   const seenContrast = new Set();
+  const seenGradient = new Set();
   for (const sample of probe.textSamples) {
+    if (sample.unverifiedGradient) {
+      if (!seenGradient.has(sample.selector)) {
+        seenGradient.add(sample.selector);
+        findings.push({
+          viewport: vp,
+          colorScheme,
+          severity: 'P2',
+          gate: 'render/gradient-contrast-unverified',
+          selector: sample.selector,
+          message: `Text sits over a CSS gradient background; flat contrast cannot verify legibility on "${sample.sample}".`,
+        });
+      }
+      continue;
+    }
+
     try {
-      const fg = parseColor(sample.fg);
-      let bg = { r: 1, g: 1, b: 1, a: 1 };
+      const rawFg = parseColor(sample.fg);
+      const effOp = Number.isFinite(sample.effectiveOpacity) ? sample.effectiveOpacity : 1;
+      const fg = { r: rawFg.r, g: rawFg.g, b: rawFg.b, a: rawFg.a * effOp };
+      let bg = { ...baseCanvas };
       for (let i = sample.bgStack.length - 1; i >= 0; i -= 1) {
         const layer = parseColor(sample.bgStack[i]);
         bg = layer.a < 1 ? composite(layer, bg) : layer;
@@ -338,11 +579,12 @@ function scoreProbeResult(viewport, probe, consoleErrors) {
           seenContrast.add(key);
           findings.push({
             viewport: vp,
+            colorScheme,
             severity: 'P0',
             gate: 'render/contrast',
             selector: sample.selector,
             message: `Contrast ${res.wcagRatio}:1 < ${req}:1 (APCA Lc ${res.apcaLc}) on "${sample.sample}".`,
-            value: { wcagRatio: res.wcagRatio, apcaLc: res.apcaLc, fg: sample.fg },
+            value: { wcagRatio: res.wcagRatio, apcaLc: res.apcaLc, fg: sample.fg, effectiveOpacity: effOp },
           });
         }
       }
@@ -357,6 +599,7 @@ function scoreProbeResult(viewport, probe, consoleErrors) {
     if (viewport.mobile && (t.width < 44 || t.height < 44)) {
       findings.push({
         viewport: vp,
+        colorScheme,
         severity: 'P0',
         gate: 'render/hit-target',
         selector: t.selector,
@@ -365,6 +608,7 @@ function scoreProbeResult(viewport, probe, consoleErrors) {
     } else if (!viewport.mobile && (t.width < 24 || t.height < 24)) {
       findings.push({
         viewport: vp,
+        colorScheme,
         severity: 'P1',
         gate: 'render/hit-target',
         selector: t.selector,
@@ -376,46 +620,60 @@ function scoreProbeResult(viewport, probe, consoleErrors) {
   // Broken images (P0) & missing dimensions (P1)
   for (const img of probe.images) {
     if (img.broken) {
-      findings.push({ viewport: vp, severity: 'P0', gate: 'render/broken-image', selector: img.selector, message: `Broken image (naturalWidth === 0): ${img.src}` });
+      findings.push({ viewport: vp, colorScheme, severity: 'P0', gate: 'render/broken-image', selector: img.selector, message: `Broken image (naturalWidth === 0): ${img.src}` });
     } else if (!img.hasDims) {
-      findings.push({ viewport: vp, severity: 'P1', gate: 'render/broken-image', selector: img.selector, message: 'Image lacks explicit width/height attributes or CSS aspect-ratio.' });
+      findings.push({ viewport: vp, colorScheme, severity: 'P1', gate: 'render/broken-image', selector: img.selector, message: 'Image lacks explicit width/height attributes or CSS aspect-ratio.' });
     }
   }
 
-  // Primary CTA fold (P1)
-  if (probe.primaryCta && !probe.primaryCta.aboveFold) {
-    findings.push({
-      viewport: vp,
-      severity: 'P1',
-      gate: 'render/primary-cta-fold',
-      selector: probe.primaryCta.selector,
-      message: `Primary CTA starts at y=${probe.primaryCta.top}px, below the ${probe.vh}px fold.`,
-    });
+  // Primary CTA presence & fold (B3)
+  if (ctaCheck) {
+    if (probe.hasInteractive && !probe.primaryCta) {
+      findings.push({
+        viewport: vp,
+        colorScheme,
+        severity: 'P1',
+        gate: 'render/primary-cta-missing',
+        selector: 'document',
+        message: 'No primary CTA detected despite interactive elements (add [data-primary-cta], .btn-primary, button[type="submit"], a.primary, or pass --no-cta-check).',
+      });
+    } else if (probe.primaryCta && !probe.primaryCta.aboveFold) {
+      findings.push({
+        viewport: vp,
+        colorScheme,
+        severity: 'P1',
+        gate: 'render/primary-cta-fold',
+        selector: probe.primaryCta.selector,
+        message: `Primary CTA starts at y=${probe.primaryCta.top}px, below the ${probe.vh}px fold.`,
+      });
+    }
   }
 
-  // Nested borders (P1)
+  // Nested borders (P1; B10 harmonized wording)
   if (probe.maxBorderDepth >= 3) {
     findings.push({
       viewport: vp,
+      colorScheme,
       severity: 'P1',
       gate: 'render/nested-borders',
       selector: probe.deepestBorderSel,
-      message: `Nested visible border depth is ${probe.maxBorderDepth} (max allowed: 2).`,
+      message: `Nested visible border depth is ${probe.maxBorderDepth} (max 1 nested bordered box inside a card = 2 total visible bordered layers).`,
     });
   }
 
-  // Mixed radius (P1)
+  // Mixed radius (P1; B4: 4-24px)
   for (const sel of probe.mixedRadius) {
     findings.push({
       viewport: vp,
+      colorScheme,
       severity: 'P1',
       gate: 'render/mixed-radius',
       selector: sel,
-      message: 'Sibling interactive controls mix full-pill and 4-10px border radii.',
+      message: 'Sibling interactive controls mix full-pill and 4-24px border radii.',
     });
   }
 
-  // Hue count per pill group (P1)
+  // Hue count per tag/pill container (P1; B5)
   for (const group of probe.badgeGroups) {
     const hues = [];
     for (const cStr of group.colors) {
@@ -432,6 +690,7 @@ function scoreProbeResult(viewport, probe, consoleErrors) {
     if (hues.length >= 4) {
       findings.push({
         viewport: vp,
+        colorScheme,
         severity: 'P1',
         gate: 'render/hue-count',
         selector: group.selector,
@@ -440,10 +699,11 @@ function scoreProbeResult(viewport, probe, consoleErrors) {
     }
   }
 
-  // Card dead-voids (P1)
+  // Card dead-voids (P1; B2)
   for (const dv of probe.deadVoids) {
     findings.push({
       viewport: vp,
+      colorScheme,
       severity: 'P1',
       gate: 'render/card-dead-void',
       selector: dv.selector,
@@ -454,7 +714,23 @@ function scoreProbeResult(viewport, probe, consoleErrors) {
   return findings;
 }
 
-async function runWithCdpPipe(chromeBin, targetUrl, { outDir, reducedMotion, timeoutMs }) {
+function summarizeCounts(findings) {
+  return {
+    p0: findings.filter((f) => f.severity === 'P0').length,
+    p1: findings.filter((f) => f.severity === 'P1').length,
+    p2: findings.filter((f) => f.severity === 'P2').length,
+  };
+}
+
+function screenshotFilename(vp, scheme, multiScheme) {
+  return multiScheme ? `${vp.name}-${vp.width}-${scheme}.jpg` : `${vp.name}-${vp.width}.jpg`;
+}
+
+function viewportMetaKey(vp, scheme, multiScheme) {
+  return multiScheme ? `${vp.name}-${scheme}` : vp.name;
+}
+
+async function runWithCdpPipe(chromeBin, targetUrl, { outDir, reducedMotion, timeoutMs, schemes, themeAttr, ctaCheck }) {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'desu-cdp-'));
   const args = [
     '--headless=new',
@@ -474,6 +750,18 @@ async function runWithCdpPipe(chromeBin, targetUrl, { outDir, reducedMotion, tim
     stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'],
   });
 
+  // B9: Drain stderr into bounded 4 KiB tail buffer to prevent pipe deadlock
+  const STDERR_TAIL_MAX = 4096;
+  let stderrTail = '';
+  if (child.stderr) {
+    child.stderr.on('data', (chunk) => {
+      stderrTail += chunk.toString('utf8');
+      if (stderrTail.length > STDERR_TAIL_MAX) {
+        stderrTail = stderrTail.slice(stderrTail.length - STDERR_TAIL_MAX);
+      }
+    });
+  }
+
   const writePipe = child.stdio[3];
   const readPipe = child.stdio[4];
   let nextId = 1;
@@ -488,11 +776,26 @@ async function runWithCdpPipe(chromeBin, targetUrl, { outDir, reducedMotion, tim
       if (msg.error) p.reject(new Error(`CDP ${msg.error.code}: ${msg.error.message}`));
       else p.resolve(msg.result);
     } else if (msg.method) {
-      for (const fn of listeners) fn(msg);
+      for (const fn of [...listeners]) fn(msg);
     }
   });
 
   readPipe.on('data', decoder);
+
+  const rejectAllPending = (reason) => {
+    for (const p of pending.values()) {
+      clearTimeout(p.timer);
+      p.reject(new Error(reason));
+    }
+    pending.clear();
+  };
+
+  child.once('exit', (code, signal) => {
+    if (pending.size > 0) {
+      const tail = stderrTail.trim() ? ` | stderr: ${stderrTail.trim()}` : '';
+      rejectAllPending(`Chromium exited unexpectedly (code=${code}, signal=${signal})${tail}`);
+    }
+  });
 
   const send = (method, params = {}, sessionId = undefined) => new Promise((resolve, reject) => {
     const id = nextId++;
@@ -506,6 +809,8 @@ async function runWithCdpPipe(chromeBin, targetUrl, { outDir, reducedMotion, tim
     writePipe.write(JSON.stringify(payload) + '\0');
   });
 
+  const multiScheme = schemes.length > 1;
+
   try {
     const version = await send('Browser.getVersion');
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
@@ -518,85 +823,102 @@ async function runWithCdpPipe(chromeBin, targetUrl, { outDir, reducedMotion, tim
     const viewportMeta = {};
 
     for (const vp of VIEWPORTS) {
-      const consoleErrors = [];
-      const onEvent = (ev) => {
-        if (ev.sessionId !== sessionId) return;
-        if (ev.method === 'Runtime.exceptionThrown') {
-          consoleErrors.push(ev.params?.exceptionDetails?.text || 'Uncaught exception');
-        } else if (ev.method === 'Runtime.consoleAPICalled' && ev.params?.type === 'error') {
-          const text = (ev.params.args || []).map((a) => a.value ?? a.description ?? '').join(' ').trim();
-          consoleErrors.push(text || 'console.error');
-        }
-      };
-      listeners.add(onEvent);
-
-      await send('Emulation.setDeviceMetricsOverride', {
-        width: vp.width,
-        height: vp.height,
-        deviceScaleFactor: 1,
-        mobile: vp.mobile,
-      }, sessionId);
-
-      if (reducedMotion) {
-        await send('Emulation.setEmulatedMedia', {
-          features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-        }, sessionId);
-      }
-
-      const loadDone = new Promise((resolve) => {
-        const waitLoad = (ev) => {
-          if (ev.sessionId === sessionId && ev.method === 'Page.loadEventFired') {
-            listeners.delete(waitLoad);
-            resolve();
+      for (const scheme of schemes) {
+        const consoleErrors = [];
+        const onEvent = (ev) => {
+          if (ev.sessionId !== sessionId) return;
+          if (ev.method === 'Runtime.exceptionThrown') {
+            consoleErrors.push(ev.params?.exceptionDetails?.text || 'Uncaught exception');
+          } else if (ev.method === 'Runtime.consoleAPICalled' && ev.params?.type === 'error') {
+            const text = (ev.params.args || []).map((a) => a.value ?? a.description ?? '').join(' ').trim();
+            consoleErrors.push(text || 'console.error');
           }
         };
-        listeners.add(waitLoad);
-      });
+        listeners.add(onEvent);
 
-      await send('Page.navigate', { url: targetUrl }, sessionId);
-      await Promise.race([
-        loadDone,
-        new Promise((_, rej) => setTimeout(() => rej(new Error(`Page load timeout (${timeoutMs}ms)`)), timeoutMs)),
-      ]);
+        let waitLoad = null;
+        let loadTimer = null;
+        try {
+          await send('Emulation.setDeviceMetricsOverride', {
+            width: vp.width,
+            height: vp.height,
+            deviceScaleFactor: 1,
+            mobile: vp.mobile,
+          }, sessionId);
 
-      // Settle fonts + 2 animation frames
-      await send('Runtime.evaluate', {
-        expression: 'Promise.resolve(document.fonts && document.fonts.ready).then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))',
-        awaitPromise: true,
-      }, sessionId);
+          const mediaFeatures = [{ name: 'prefers-color-scheme', value: scheme }];
+          if (reducedMotion) mediaFeatures.push({ name: 'prefers-reduced-motion', value: 'reduce' });
+          await send('Emulation.setEmulatedMedia', { features: mediaFeatures }, sessionId);
 
-      const evalRes = await send('Runtime.evaluate', {
-        expression: DOM_PROBE_EXPRESSION,
-        returnByValue: true,
-      }, sessionId);
+          const loadDone = new Promise((resolve) => {
+            waitLoad = (ev) => {
+              if (ev.sessionId === sessionId && ev.method === 'Page.loadEventFired') {
+                listeners.delete(waitLoad);
+                waitLoad = null;
+                resolve();
+              }
+            };
+            listeners.add(waitLoad);
+          });
 
-      listeners.delete(onEvent);
-      const probe = evalRes?.result?.value;
-      const vpFindings = scoreProbeResult(vp, probe, consoleErrors);
-      allFindings.push(...vpFindings);
+          await send('Page.navigate', { url: targetUrl }, sessionId);
+          await Promise.race([
+            loadDone,
+            new Promise((_, rej) => {
+              loadTimer = setTimeout(() => rej(new Error(`Page load timeout (${timeoutMs}ms)`)), timeoutMs);
+            }),
+          ]);
 
-      let screenshotPath = null;
-      if (outDir) {
-        fs.mkdirSync(outDir, { recursive: true });
-        const shot = await send('Page.captureScreenshot', {
-          format: 'jpeg',
-          quality: 65,
-          captureBeyondViewport: false,
-        }, sessionId);
-        const filename = `${vp.name}-${vp.width}.jpg`;
-        screenshotPath = path.join(outDir, filename);
-        fs.writeFileSync(screenshotPath, Buffer.from(shot.data, 'base64'));
+          if (themeAttr) {
+            await send('Runtime.evaluate', {
+              expression: `document.documentElement.setAttribute(${JSON.stringify(themeAttr.name)}, ${JSON.stringify(themeAttr.value)})`,
+            }, sessionId);
+          }
+
+          // Settle fonts + 2 animation frames
+          await send('Runtime.evaluate', {
+            expression: 'Promise.resolve(document.fonts && document.fonts.ready).then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))',
+            awaitPromise: true,
+          }, sessionId);
+
+          const evalRes = await send('Runtime.evaluate', {
+            expression: DOM_PROBE_EXPRESSION,
+            returnByValue: true,
+          }, sessionId);
+
+          const probe = evalRes?.result?.value;
+          const vpFindings = scoreProbeResult(vp, probe, consoleErrors, { colorScheme: scheme, ctaCheck });
+          allFindings.push(...vpFindings);
+
+          let screenshotPath = null;
+          if (outDir) {
+            fs.mkdirSync(outDir, { recursive: true });
+            const shot = await send('Page.captureScreenshot', {
+              format: 'jpeg',
+              quality: 65,
+              captureBeyondViewport: false,
+            }, sessionId);
+            screenshotPath = path.join(outDir, screenshotFilename(vp, scheme, multiScheme));
+            fs.writeFileSync(screenshotPath, Buffer.from(shot.data, 'base64'));
+          }
+
+          const metaKey = viewportMetaKey(vp, scheme, multiScheme);
+          viewportMeta[metaKey] = {
+            width: vp.width,
+            height: vp.height,
+            colorScheme: scheme,
+            contrastSampled: probe.contrastSampled,
+            contrastTotalUnique: probe.contrastTotalUnique,
+            contrastTruncated: probe.contrastTruncated,
+            screenshot: screenshotPath,
+            summary: summarizeCounts(vpFindings),
+          };
+        } finally {
+          if (loadTimer) clearTimeout(loadTimer);
+          if (waitLoad) listeners.delete(waitLoad);
+          listeners.delete(onEvent);
+        }
       }
-
-      viewportMeta[vp.name] = {
-        width: vp.width,
-        height: vp.height,
-        screenshot: screenshotPath,
-        summary: {
-          p0: vpFindings.filter((f) => f.severity === 'P0').length,
-          p1: vpFindings.filter((f) => f.severity === 'P1').length,
-        },
-      };
     }
 
     await send('Browser.close').catch(() => {});
@@ -607,6 +929,7 @@ async function runWithCdpPipe(chromeBin, targetUrl, { outDir, reducedMotion, tim
       findings: allFindings,
     };
   } finally {
+    listeners.clear();
     for (const p of pending.values()) clearTimeout(p.timer);
     pending.clear();
     try { writePipe.destroy(); } catch { /* ignore */ }
@@ -626,46 +949,61 @@ async function runWithCdpPipe(chromeBin, targetUrl, { outDir, reducedMotion, tim
   }
 }
 
-async function runWithPlaywright(playwright, targetUrl, { outDir, reducedMotion, timeoutMs }) {
+async function runWithPlaywright(playwright, targetUrl, { outDir, reducedMotion, timeoutMs, schemes, themeAttr, ctaCheck }) {
   const browser = await playwright.chromium.launch({ headless: true });
+  const multiScheme = schemes.length > 1;
   try {
     const allFindings = [];
     const viewportMeta = {};
     for (const vp of VIEWPORTS) {
-      const context = await browser.newContext({
-        viewport: { width: vp.width, height: vp.height },
-        isMobile: vp.mobile,
-        reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
-      });
-      const page = await context.newPage();
-      const consoleErrors = [];
-      page.on('pageerror', (err) => consoleErrors.push(err.message));
-      page.on('console', (msg) => {
-        if (msg.type() === 'error') consoleErrors.push(msg.text());
-      });
+      for (const scheme of schemes) {
+        const context = await browser.newContext({
+          viewport: { width: vp.width, height: vp.height },
+          isMobile: vp.mobile,
+          colorScheme: scheme,
+          reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
+        });
+        try {
+          const page = await context.newPage();
+          const consoleErrors = [];
+          page.on('pageerror', (err) => consoleErrors.push(err.message));
+          page.on('console', (msg) => {
+            if (msg.type() === 'error') consoleErrors.push(msg.text());
+          });
 
-      await page.goto(targetUrl, { waitUntil: 'load', timeout: timeoutMs });
-      await page.evaluate(() => Promise.resolve(document.fonts?.ready).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
-      const probe = await page.evaluate(DOM_PROBE_EXPRESSION);
-      const vpFindings = scoreProbeResult(vp, probe, consoleErrors);
-      allFindings.push(...vpFindings);
+          await page.goto(targetUrl, { waitUntil: 'load', timeout: timeoutMs });
+          if (themeAttr) {
+            await page.evaluate(({ name, value }) => {
+              document.documentElement.setAttribute(name, value);
+            }, themeAttr);
+          }
+          await page.evaluate(() => Promise.resolve(document.fonts?.ready).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
+          const probe = await page.evaluate(DOM_PROBE_EXPRESSION);
+          const vpFindings = scoreProbeResult(vp, probe, consoleErrors, { colorScheme: scheme, ctaCheck });
+          allFindings.push(...vpFindings);
 
-      let screenshotPath = null;
-      if (outDir) {
-        fs.mkdirSync(outDir, { recursive: true });
-        screenshotPath = path.join(outDir, `${vp.name}-${vp.width}.jpg`);
-        await page.screenshot({ path: screenshotPath, type: 'jpeg', quality: 65, fullPage: false });
+          let screenshotPath = null;
+          if (outDir) {
+            fs.mkdirSync(outDir, { recursive: true });
+            screenshotPath = path.join(outDir, screenshotFilename(vp, scheme, multiScheme));
+            await page.screenshot({ path: screenshotPath, type: 'jpeg', quality: 65, fullPage: false });
+          }
+
+          const metaKey = viewportMetaKey(vp, scheme, multiScheme);
+          viewportMeta[metaKey] = {
+            width: vp.width,
+            height: vp.height,
+            colorScheme: scheme,
+            contrastSampled: probe.contrastSampled,
+            contrastTotalUnique: probe.contrastTotalUnique,
+            contrastTruncated: probe.contrastTruncated,
+            screenshot: screenshotPath,
+            summary: summarizeCounts(vpFindings),
+          };
+        } finally {
+          await context.close();
+        }
       }
-      viewportMeta[vp.name] = {
-        width: vp.width,
-        height: vp.height,
-        screenshot: screenshotPath,
-        summary: {
-          p0: vpFindings.filter((f) => f.severity === 'P0').length,
-          p1: vpFindings.filter((f) => f.severity === 'P1').length,
-        },
-      };
-      await context.close();
     }
     return {
       driver: 'playwright',
@@ -678,17 +1016,48 @@ async function runWithPlaywright(playwright, targetUrl, { outDir, reducedMotion,
   }
 }
 
-export async function auditRender(target, { outDir = null, strict = false, reducedMotion = false, timeoutMs = 15000, env = process.env } = {}) {
-  let playwright = null;
-  if (!env.DESU_SKIP_PLAYWRIGHT) {
-    try {
-      playwright = await import('playwright');
-    } catch {
-      playwright = null;
+export async function auditRender(
+  target,
+  {
+    outDir = null,
+    strict = false,
+    reducedMotion = false,
+    timeoutMs = 15000,
+    colorScheme = 'light',
+    themeAttr = null,
+    ctaCheck = true,
+    designMdPath = null,
+    env = process.env,
+    detectChromiumFn = detectChromiumBinary,
+    loadPlaywrightFn = defaultLoadPlaywright,
+  } = {},
+) {
+  if (!VALID_COLOR_SCHEMES.includes(colorScheme)) {
+    return {
+      tool: 'audit-render',
+      version: AUDIT_VERSION,
+      status: 'error',
+      reason: `Invalid colorScheme "${colorScheme}". Expected one of: ${VALID_COLOR_SCHEMES.join(', ')}.`,
+      exitCode: 2,
+    };
+  }
+
+  let parsedThemeAttr = null;
+  if (themeAttr != null) {
+    parsedThemeAttr = typeof themeAttr === 'string' ? parseThemeAttr(themeAttr) : themeAttr;
+    if (!parsedThemeAttr || !parsedThemeAttr.name) {
+      return {
+        tool: 'audit-render',
+        version: AUDIT_VERSION,
+        status: 'error',
+        reason: `Invalid themeAttr "${themeAttr}". Expected format: attr=value.`,
+        exitCode: 2,
+      };
     }
   }
 
-  const chromeBin = playwright ? null : detectChromiumBinary(env);
+  const playwright = await loadPlaywrightFn(env);
+  const chromeBin = playwright ? null : detectChromiumFn(env);
   if (!playwright && !chromeBin) {
     return {
       tool: 'audit-render',
@@ -707,38 +1076,45 @@ export async function auditRender(target, { outDir = null, strict = false, reduc
     if (host === '169.254.169.254' || host === 'metadata.google.internal' || host === '169.254.170.2') {
       return { tool: 'audit-render', version: AUDIT_VERSION, status: 'error', reason: `Blocked metadata host: ${host}`, exitCode: 2 };
     }
-  }
-  if (!isUrl) {
+  } else {
     if (!fs.existsSync(target)) {
       return { tool: 'audit-render', version: AUDIT_VERSION, status: 'error', reason: `File not found: ${target}`, exitCode: 2 };
     }
     resolvedUrl = pathToFileURL(path.resolve(target)).href;
   }
 
-  try {
-    const run = playwright
-      ? await runWithPlaywright(playwright, resolvedUrl, { outDir, reducedMotion, timeoutMs })
-      : await runWithCdpPipe(chromeBin, resolvedUrl, { outDir, reducedMotion, timeoutMs });
+  const schemes = colorScheme === 'both' ? ['light', 'dark'] : [colorScheme];
 
-    const p0 = run.findings.filter((f) => f.severity === 'P0').length;
-    const p1 = run.findings.filter((f) => f.severity === 'P1').length;
-    const exitCode = p0 > 0 || (strict && p1 > 0) ? 1 : 0;
+  const run = playwright
+    ? await runWithPlaywright(playwright, resolvedUrl, { outDir, reducedMotion, timeoutMs, schemes, themeAttr: parsedThemeAttr, ctaCheck })
+    : await runWithCdpPipe(chromeBin, resolvedUrl, { outDir, reducedMotion, timeoutMs, schemes, themeAttr: parsedThemeAttr, ctaCheck });
 
-    return {
-      tool: 'audit-render',
-      version: AUDIT_VERSION,
-      status: 'measured',
-      driver: run.driver,
-      browser: run.browser,
-      target: isUrl ? target : path.resolve(target),
-      viewports: run.viewports,
-      summary: { p0, p1 },
-      findings: run.findings,
-      exitCode,
-    };
-  } finally {
-    // no ephemeral server
+  let activeFindings = run.findings;
+  let suppressedFindings = [];
+  if (designMdPath) {
+    const exceptions = loadDesignExceptions(designMdPath);
+    const applied = applyDesignExceptions(run.findings, exceptions);
+    activeFindings = applied.active;
+    suppressedFindings = applied.suppressed;
   }
+
+  const counts = summarizeCounts(activeFindings);
+  const exitCode = counts.p0 > 0 || (strict && counts.p1 > 0) ? 1 : 0;
+
+  return {
+    tool: 'audit-render',
+    version: AUDIT_VERSION,
+    status: 'measured',
+    driver: run.driver,
+    browser: run.browser,
+    colorScheme,
+    target: isUrl ? target : path.resolve(target),
+    viewports: run.viewports,
+    summary: { ...counts, suppressed: suppressedFindings.length },
+    findings: activeFindings,
+    suppressed: suppressedFindings,
+    exitCode,
+  };
 }
 
 function formatHuman(report) {
@@ -746,17 +1122,30 @@ function formatHuman(report) {
     return `audit-render v${report.version} [${report.status}]: ${report.reason}`;
   }
   const lines = [
-    `audit-render v${report.version} | driver=${report.driver} | browser=${report.browser}`,
+    `audit-render v${report.version} | driver=${report.driver} | browser=${report.browser} | scheme=${report.colorScheme}`,
     `target: ${report.target}`,
   ];
   for (const [name, info] of Object.entries(report.viewports)) {
-    lines.push(`  ${name} (${info.width}x${info.height}): ${info.summary.p0} P0, ${info.summary.p1} P1${info.screenshot ? ` -> ${info.screenshot}` : ''}`);
+    const trunc = info.contrastTruncated ? ` [contrast truncated ${info.contrastSampled}/${info.contrastTotalUnique}]` : '';
+    lines.push(`  ${name} (${info.width}x${info.height}, ${info.colorScheme}): ${info.summary.p0} P0, ${info.summary.p1} P1, ${info.summary.p2} P2${trunc}${info.screenshot ? ` -> ${info.screenshot}` : ''}`);
   }
   for (const f of report.findings) {
-    lines.push(`  [${f.viewport}] ${f.severity} ${f.gate} (${f.selector})  ${f.message}`);
+    lines.push(`  [${f.viewport}/${f.colorScheme}] ${f.severity} ${f.gate} (${f.selector})  ${f.message}`);
   }
-  lines.push(`Summary: ${report.summary.p0} P0, ${report.summary.p1} P1 (exit ${report.exitCode})`);
+  if (report.suppressed && report.suppressed.length > 0) {
+    lines.push(`  Suppressed by DESIGN.md: ${report.suppressed.length} (P0 is never suppressed)`);
+  }
+  lines.push(`Summary: ${report.summary.p0} P0, ${report.summary.p1} P1, ${report.summary.p2} P2, ${report.summary.suppressed} suppressed (exit ${report.exitCode})`);
   return lines.join('\n');
+}
+
+function requireFlagValue(argv, idx, flagName) {
+  const val = argv[idx + 1];
+  if (val === undefined || val === '' || val.startsWith('-')) {
+    console.error(`Flag ${flagName} requires a non-flag value.`);
+    process.exit(2);
+  }
+  return val;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -766,6 +1155,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let strict = false;
   let reducedMotion = false;
   let timeoutMs = 15000;
+  let colorScheme = 'light';
+  let themeAttr = null;
+  let ctaCheck = true;
+  let designMdPath = null;
   let help = false;
   let target = null;
 
@@ -774,14 +1167,57 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (a === '--json') json = true;
     else if (a === '--strict') strict = true;
     else if (a === '--reduced-motion') reducedMotion = true;
+    else if (a === '--no-cta-check') ctaCheck = false;
     else if (a === '--help' || a === '-h') help = true;
-    else if (a === '--out') outDir = argv[++i];
-    else if (a === '--timeout') timeoutMs = Number(argv[++i]);
-    else if (a.startsWith('-')) {
+    else if (a === '--out') {
+      outDir = requireFlagValue(argv, i, '--out');
+      i += 1;
+    } else if (a === '--timeout') {
+      const raw = requireFlagValue(argv, i, '--timeout');
+      i += 1;
+      if (!/^\d+$/.test(raw)) {
+        console.error(`Invalid --timeout value "${raw}": must be a positive integer (ms).`);
+        process.exit(2);
+      }
+      timeoutMs = Number(raw);
+      if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
+        console.error(`Invalid --timeout value "${raw}": must be a positive integer (ms).`);
+        process.exit(2);
+      }
+    } else if (a === '--color-scheme') {
+      const raw = requireFlagValue(argv, i, '--color-scheme');
+      i += 1;
+      if (!VALID_COLOR_SCHEMES.includes(raw)) {
+        console.error(`Invalid --color-scheme value "${raw}": expected light, dark, or both.`);
+        process.exit(2);
+      }
+      colorScheme = raw;
+    } else if (a === '--theme-attr') {
+      const raw = requireFlagValue(argv, i, '--theme-attr');
+      i += 1;
+      if (!parseThemeAttr(raw)) {
+        console.error(`Invalid --theme-attr value "${raw}": expected attr=value.`);
+        process.exit(2);
+      }
+      themeAttr = raw;
+    } else if (a === '--design-md') {
+      const raw = requireFlagValue(argv, i, '--design-md');
+      i += 1;
+      try {
+        fs.accessSync(raw, fs.constants.R_OK);
+      } catch {
+        console.error(`Unreadable or missing --design-md file: ${raw}`);
+        process.exit(2);
+      }
+      designMdPath = raw;
+    } else if (a.startsWith('-')) {
       console.error(`Unknown flag: ${a}`);
       process.exit(2);
     } else if (!target) {
       target = a;
+    } else {
+      console.error(`Unexpected extra argument: ${a}`);
+      process.exit(2);
     }
   }
 
@@ -789,13 +1225,22 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(HELP_TEXT);
     process.exit(0);
   }
-  if (!target || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-    console.error('Usage: node audit-render.mjs <url-or-html-file> [--out <dir>] [--json] [--strict] [--reduced-motion]');
+  if (!target) {
+    console.error('Usage: node audit-render.mjs <url-or-html-file> [--out <dir>] [--color-scheme light|dark|both] [--theme-attr attr=value] [--design-md path] [--no-cta-check] [--json] [--strict] [--reduced-motion] [--timeout <ms>]');
     process.exit(2);
   }
 
   try {
-    const report = await auditRender(target, { outDir, strict, reducedMotion, timeoutMs });
+    const report = await auditRender(target, {
+      outDir,
+      strict,
+      reducedMotion,
+      timeoutMs,
+      colorScheme,
+      themeAttr,
+      ctaCheck,
+      designMdPath,
+    });
     if (json) {
       const { exitCode, ...body } = report;
       console.log(JSON.stringify(body, null, 2));
