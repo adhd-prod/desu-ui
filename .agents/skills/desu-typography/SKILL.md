@@ -11,6 +11,7 @@ metadata:
 Apply these defaults unless an **explicit, tokenized brand system** or root `DESIGN.md` overrides them. **Input Gate:** If artifacts are missing or the prompt is buzzword-only/hostile, load `desu-ui` first. Color contrast is governed by **`desu-color`** (`contrast.mjs`); UI microcopy, punctuation, and quotation marks live in **`desu-copy`**.
 
 ## 1. Font Selection, Pairing & Cyrillic Check
+- **Live Font Entropy (Anti-Slop):** Never default to `Inter`/`Roboto`/`Rubik`/`Golos Text`/`Playfair Display`/`JetBrains Mono`. Pull verified Cyrillic pairings + weight/italic caps from `.agents/skills/desu-ui/scripts/direction-seed.mjs`.
 - **App / Utility Baseline:** 1 clean sans-serif with tall `x-height`, open apertures, and unambiguous glyphs (`1/I/l`, `0/O`, `B/8`, `p/q`).
 - **Display Scale by Product Type (Axis A):**
   - `Brand / Storefront / Editorial`: avoid bare `Inter` monoculture. Pair a distinctive Display face for `h1–h2` with a crisp UI sans for body/controls at **`h1 >= 3×` body** (`52–84px` vs `16–18px`).

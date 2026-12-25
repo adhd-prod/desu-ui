@@ -11,6 +11,7 @@ metadata:
 Apply these defaults unless an **explicit, tokenized brand system** or root `DESIGN.md` overrides them. **Input Gate:** If artifacts are missing or the prompt is buzzword-only/hostile, load `desu-ui` first.
 
 ## 1. Workflow, Modes & Hierarchy
+- **Never copy hue `255` verbatim** from `references/oklch-tokens-template.css`: synthesize a contrast-verified palette via `.agents/skills/desu-ui/scripts/direction-seed.mjs`.
 - **Grayscale First:** Lock layout, spacing, and type hierarchy in monochrome before adding color.
 - **Emphasize by De-emphasizing:** Fade competing panels or strip adjacent fills instead of cranking saturation.
 - **Semantics Are Secondary:** Hierarchy outranks semantic hue. Keep destructive triggers on working screens Secondary/Tertiary; reserve solid red fill for confirmation dialogs where deletion is Primary.

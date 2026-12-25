@@ -13,9 +13,12 @@
     "node": ">=18.20"
   },
   "scripts": {
-    "test": "node --test .agents/skills/desu-color/scripts/contrast.test.mjs .agents/skills/desu-ui/scripts/lint-ui.test.mjs .agents/skills/desu-ui/scripts/audit-render.test.mjs .agents/skills/desu-ui/scripts/decision-judge.test.mjs .agents/skills/skills.test.mjs",
+    "test": "node --test .agents/skills/desu-color/scripts/contrast.test.mjs .agents/skills/desu-ui/scripts/lint-ui.test.mjs .agents/skills/desu-ui/scripts/audit-render.test.mjs .agents/skills/desu-ui/scripts/decision-judge.test.mjs .agents/skills/desu-ui/scripts/direction-seed.test.mjs .agents/skills/skills.test.mjs",
     "lint:ui": "node .agents/skills/desu-ui/scripts/lint-ui.mjs",
     "audit:render": "node .agents/skills/desu-ui/scripts/audit-render.mjs",
-    "judge": "node .agents/skills/desu-ui/scripts/decision-judge.mjs"
+    "judge": "node .agents/skills/desu-ui/scripts/decision-judge.mjs",
+    "seed:ui": "node .agents/skills/desu-ui/scripts/direction-seed.mjs",
+    "seed:fonts": "node .agents/skills/desu-ui/scripts/direction-seed.mjs --refresh-only",
+    "check:seed": "node .agents/skills/desu-ui/scripts/check-seed.mjs"
   }
 }

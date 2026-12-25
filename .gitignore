@@ -27,3 +27,7 @@ tmp/
 audit-out/
 screenshots/
 *.zip
+
+# Local index & ephemeral seed locks
+.qartez/
+direction-lock.json

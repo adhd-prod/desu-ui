@@ -66,14 +66,15 @@ Two governing principles: **"Brief wins"** (explicit user/project requirements b
 | **`upgrade-copy`** | Load `desu-copy` to replace filler, jargon, passive errors, and weak CTAs with crisp action-led UI text in the target locale(s). |
 
 ## 4. Build Pipeline & Verification Hierarchy
-1. **Design Lock:** Run Section 0–1 (read `DESIGN.md` if present; lock Axes A/B, primary task, ban list).
+0. **Seed (no `DESIGN.md`):** Run `node .agents/skills/desu-ui/scripts/direction-seed.mjs --product-type <type> --candidates 3 --seed <stable-name>` to compare directions, then rerun with the same seed plus `--select <n> --write-lock ./direction-lock.json` to lock the chosen live-font + grid + `oklch()` direction.
+1. **Design Lock:** Run Section 0–1 (read `DESIGN.md` or lock above; lock Axes A/B, primary task, ban list).
 2. **Structure (`desu-layout`):** Mobile/feature-first, fixed sidebars + `flex: 1`, `auto-fit` + `subgrid` + `@container`, concentric radii, `100dvh`/`100svh`, `scrollbar-gutter: stable`.
 3. **Typography & Copy (`desu-typography`, `desu-copy`):** Scale/weight hierarchy, `52ch–62ch` measure, `tabular-nums`, Sentence case, `<= 2` inline metrics, horizontal (`~1.5:1`) directly labeled charts.
 4. **Components & States (`desu-components`):** `<= 1` Primary CTA (`--accent-fill` + `--on-accent`), anti-`disabled`, 1-col CLS-safe forms, responsive nav, `<dialog>`/`[popover]` (or existing Radix/Ark primitives), `>= 300ms` loader delay, full WAI-ARIA.
 5. **Color & Motion (`desu-color`, Section 5):** 2-tier `oklch()` tokens (or Tailwind v4 `@theme`), verified Light/Dark elevation, GPU-safe motion.
 6. **Verify (run in this hierarchy):**
    1. `node .agents/skills/desu-color/scripts/contrast.mjs "<fg>" "<bg>" ["<canvas>"]` — deterministic WCAG/APCA math (buttons `>= 3:1`, text `>= 4.5:1`, translucent glass with 3-arg `<canvas>`).
-   2. `node .agents/skills/desu-ui/scripts/lint-ui.mjs` — zero-dep static HTML/CSS/JSX/Vue/Svelte linter.
+   2. `node .agents/skills/desu-ui/scripts/check-seed.mjs <files> --lock ./direction-lock.json --strict` -> `node .agents/skills/desu-ui/scripts/lint-ui.mjs` — zero-dep static HTML/CSS/JSX/Vue/Svelte linter.
    3. `node .agents/skills/desu-ui/scripts/audit-render.mjs` — optional Playwright/Chromium CDP DOM gate + screenshots (`1440px`/`390px`); supports `--color-scheme both` and `--design-md` (`Ratified Exceptions`, `P1`/`P2` only, never `P0`).
    4. `node .agents/skills/desu-ui/scripts/decision-judge.mjs` — optional BYOK `gemini-decision-2` perceptual/taste/routing/copy judge. **NEVER** use it for contrast math, pixel sizes, or overflow checks.
 
