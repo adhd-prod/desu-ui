@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency headless browser render gate for desu-ui v1.1.1.
+ * Zero-dependency headless browser render gate for desu-ui v1.1.2.
  *
  * Dual-driver auto-detection:
  *  1. Optional Playwright (dynamic import('playwright') if installed)
@@ -473,6 +473,18 @@ const DOM_PROBE_EXPRESSION = `(() => {
     mixedRadius,
     badgeGroups,
     deadVoids,
+    failedFonts: (() => {
+      const out = [];
+      if (document.fonts) {
+        for (const f of document.fonts) {
+          if (f.status === 'error' && f.family) {
+            const clean = f.family.replace(/["']/g, '').trim();
+            if (clean && !out.includes(clean)) out.push(clean);
+          }
+        }
+      }
+      return out;
+    })(),
   };
 })()`;
 
@@ -539,6 +551,18 @@ function scoreProbeResult(viewport, probe, consoleErrors, { colorScheme = 'light
       gate: 'render/contrast-truncated',
       selector: 'document',
       message: `Sampled ${probe.contrastSampled} of ${probe.contrastTotalUnique} unique text style signatures (cap: 400).`,
+    });
+  }
+
+  // Web font load failures (P2)
+  for (const fam of probe.failedFonts || []) {
+    findings.push({
+      viewport: vp,
+      colorScheme,
+      severity: 'P2',
+      gate: 'render/font-not-loaded',
+      selector: 'document.fonts',
+      message: `Web font "${fam}" failed to load (browser silently fell back to system font).`,
     });
   }
 
