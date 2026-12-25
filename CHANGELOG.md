@@ -2,6 +2,17 @@
 
 All notable changes to `desu-ui` are documented in this file.
 
+## [1.2.0] - 2026-12-25
+
+### Added
+- **Dynamic Direction Seeds (`direction-seed.mjs` and `font-catalog.mjs`):** Loads and caches live Google Fonts metadata, then generates mutually repelled font, layout, and hue candidates with synthesized WCAG/APCA-verified OKLCH tokens and decayed cross-project history.
+- **Seed Drift Gate (`check-seed.mjs`):** Checks project files against a selected direction lock for overused fonts, repeated directions, faux font weights/styles, cliché color clusters, and accent hue drift.
+- **Web Font Load Findings (`audit-render.mjs`):** Reports failed browser font loads as `P2` findings.
+- **Seed CLI Commands:** Added `seed:ui`, `seed:fonts`, and `check:seed`; included direction-seed unit coverage in `npm test`.
+
+### Fixed
+- **Candidate Locking:** Multi-candidate direction runs now require an explicit `--select <n>` and stable `--seed` before writing a lock file, so the chosen candidate can be reproduced.
+
 ## [1.1.2] - 2026-12-21
 
 ### Fixed

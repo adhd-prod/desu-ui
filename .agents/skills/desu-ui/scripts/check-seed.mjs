@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zero-hardcode Anti-Convergence Drift Gate for desu-ui v1.1.2.
+ * Zero-hardcode Anti-Convergence Drift Gate for desu-ui v1.2.0.
  * - Perceptual OKLCH cluster detection for Slop A (indigo/purple) & Slop B (warm cream / terracotta)
  * - Dynamic font weight/style checks directly from direction-lock.json (catches non-variable missing weights)
  * - Accent hue-drift check across oklch(), #hex, rgb(), and hsl()
@@ -14,7 +14,7 @@ import { parseColor } from '../../desu-color/scripts/contrast.mjs';
 import { DEFAULT_SLOP_FAMILIES } from './font-catalog.mjs';
 import { DEFAULT_HISTORY_PATH, circularHueDistance, hueBucketOf, loadHistory } from './direction-seed.mjs';
 
-export const CHECK_SEED_VERSION = '1.1.2';
+export const CHECK_SEED_VERSION = '1.2.0';
 const SUPPORTED_EXTS = new Set(['.html', '.htm', '.css', '.scss', '.jsx', '.tsx', '.vue', '.svelte']);
 const IGNORED_DIRS = new Set(['node_modules', '.git', '.qartez', 'dist', 'build', 'coverage', '.next', '.nuxt']);
 

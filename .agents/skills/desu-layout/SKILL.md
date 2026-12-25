@@ -3,7 +3,7 @@ name: desu-layout
 description: "Web UI spatial architecture: spacing scales, concentric radii, border nesting, grid hygiene, mobile-native baseline, and hit targets. Use for page/card layout. Not for color or ARIA."
 metadata:
   suite: desu-ui
-  version: "1.1.2"
+  version: "1.2.0"
 ---
 
 # UI Layout, Spacing & Spatial Architecture Ruleset

@@ -29,7 +29,7 @@ const TINY_PNG = Buffer.from(
 );
 
 test('rubrics: schema uses object map (not array), valid question types, and <= 1000 questions', () => {
-  assert.equal(RUBRIC_VERSION, '1.1.2');
+  assert.equal(RUBRIC_VERSION, '1.2.0');
   assert.equal(MODEL_ID, 'gemini-decision-2');
   assert.equal('noulFlagLow' in THRESHOLDS, false, 'noulFlagLow should no longer be present in THRESHOLDS');
 

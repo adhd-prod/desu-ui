@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency headless browser render gate for desu-ui v1.1.2.
+ * Zero-dependency headless browser render gate for desu-ui v1.2.0.
  *
  * Dual-driver auto-detection:
  *  1. Optional Playwright (dynamic import('playwright') if installed)
@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 import { composite, evaluateContrastRgba, parseColor } from '../../desu-color/scripts/contrast.mjs';
 import { loadDesignExceptions, applyDesignExceptions } from './design-memory.mjs';
 
-export const AUDIT_VERSION = '1.1.2';
+export const AUDIT_VERSION = '1.2.0';
 
 export const VALID_COLOR_SCHEMES = Object.freeze(['light', 'dark', 'both']);
 

@@ -223,7 +223,7 @@ test('check-seed: reads dynamic font metadata from lock, catches Slop A/B, hue d
   assert.deepEqual(checkSeedCompliance([{ file: 'good.html', text: good }], forcedLock), []);
 });
 
-test('v1.1.2: OKLCH slop clusters catch near-miss Slop B, non-variable faux weights, hsl hue-drift, and emit real CSS skeleton', () => {
+test('v1.2.0: OKLCH slop clusters catch near-miss Slop B, non-variable faux weights, hsl hue-drift, and emit real CSS skeleton', () => {
   const [lock] = generateDirections({ fonts: MOCK_FONTS, productType: 'brand-editorial', seed: 'v121-check' });
   const forcedLock = {
     ...lock,

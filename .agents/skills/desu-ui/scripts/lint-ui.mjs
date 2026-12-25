@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency static UI linter for desu-ui v1.1.1 (Node >= 18).
+ * Zero-dependency static UI linter for desu-ui v1.2.0 (Node >= 18).
  * Scans HTML, CSS, SCSS, JSX, TSX, Vue, and Svelte files for high-signal,
  * low-false-positive accessibility, layout, color, motion, and EN/RU microcopy defects.
  */
@@ -10,7 +10,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { applyDesignExceptions, loadDesignExceptions } from './design-memory.mjs';
 
-export const LINT_VERSION = '1.1.2';
+export const LINT_VERSION = '1.2.0';
 export const MAX_LINT_FILE_BYTES = 2 * 1024 * 1024;
 const SUPPORTED_EXTS = new Set(['.html', '.htm', '.css', '.scss', '.jsx', '.tsx', '.vue', '.svelte']);
 const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'coverage', '.next', '.nuxt']);

@@ -1,6 +1,6 @@
 # desu-ui
 
-[![Version](https://img.shields.io/badge/version-1.1.2-111827.svg)](.agents/skills/desu-ui/SKILL.md)
+[![Version](https://img.shields.io/badge/version-1.2.0-111827.svg)](.agents/skills/desu-ui/SKILL.md)
 [![GitHub](https://img.shields.io/badge/github-desu--ui-111827.svg)](https://github.com/adhd-prod/desu-ui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111827.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18.20-111827.svg)](#deterministic-cli-pipeline)
@@ -21,8 +21,11 @@ A `glance-fp` redesign compared at **390px on mobile** and **1440px on desktop**
 
 The final pass gives scan results a clearer primary surface, groups telemetry and browser comparison into distinct sections, and preserves the reading order across desktop and mobile. The full `gemini-decision-2` run completed; the sample app state in these captures still shows pending or CDN-blocked scan states.
 
-## What's New in `v1.1.2`
+## What's New in `v1.2.0`
 
+- **Dynamic Direction Seeds (`direction-seed.mjs`):** Samples live Google Fonts metadata, caches it locally, and generates repelled font, layout, and hue candidates with contrast-verified OKLCH tokens. Use `--seed` and `--select` to reproduce and lock one candidate.
+- **Seed Drift Gate (`check-seed.mjs`):** Checks generated UI against a direction lock for overused fonts, repeated directions, faux font weights, cliché color clusters, and accent hue drift.
+- **Render Font Check (`audit-render.mjs`):** Reports web fonts that failed to load as `P2` findings.
 - **Hardened Static Linter (`lint-ui.mjs`):** CSS Color 4 pure-black/white detection (`rgb(0 0 0)`, `rgb(255 255 255)`, `rgb(0 0 0 / 0.9)`), multiline JSX generic safety, tightened Russian pluralization (teens/decimals) and `Данный`/`Данная` канцелярит matching, accurate multi-depth nested-border counting, strict comment-only `desu-allow`, and `--design-md <path>`.
 - **Hardened Browser Render Gate (`audit-render.mjs`):** Adds `--color-scheme light|dark|both`, `--no-cta-check`, `--design-md <path>`, gradient-contrast warnings, parent `opacity` compositing, expanded contrast sampling past node #120, and strict CLI exit-`2` validation.
 - **Cross-Session Exception Parser (`design-memory.mjs`):** Parses `## Ratified Exceptions` from `DESIGN.md` for both CLI gates — suppresses matching **`P1`/`P2` only**, **never `P0`**.
@@ -47,12 +50,25 @@ Works with any agent reading `*/SKILL.md` (Claude Code, Cursor, Codex, Windsurf,
 
 | Skill | What it covers | On-demand References & Scripts |
 | :--- | :--- | :--- |
-| [`desu-ui`](.agents/skills/desu-ui/SKILL.md) | Skill router, 3-value Axis A, `DESIGN.md` memory, 8 steering commands, Taste Firewall, Expression Cap, GPU motion, verification hierarchy | [`brand-and-editorial.md`](.agents/skills/desu-ui/references/brand-and-editorial.md), [`archetypes-and-motion.md`](.agents/skills/desu-ui/references/archetypes-and-motion.md), [`audit-rubric.md`](.agents/skills/desu-ui/references/audit-rubric.md), [`design-memory-template.md`](.agents/skills/desu-ui/references/design-memory-template.md), [`lint-ui.mjs`](.agents/skills/desu-ui/scripts/lint-ui.mjs), [`audit-render.mjs`](.agents/skills/desu-ui/scripts/audit-render.mjs), [`decision-judge.mjs`](.agents/skills/desu-ui/scripts/decision-judge.mjs) |
+| [`desu-ui`](.agents/skills/desu-ui/SKILL.md) | Skill router, 3-value Axis A, `DESIGN.md` memory, 8 steering commands, Taste Firewall, Expression Cap, GPU motion, verification hierarchy | [`brand-and-editorial.md`](.agents/skills/desu-ui/references/brand-and-editorial.md), [`archetypes-and-motion.md`](.agents/skills/desu-ui/references/archetypes-and-motion.md), [`audit-rubric.md`](.agents/skills/desu-ui/references/audit-rubric.md), [`design-memory-template.md`](.agents/skills/desu-ui/references/design-memory-template.md), [`lint-ui.mjs`](.agents/skills/desu-ui/scripts/lint-ui.mjs), [`audit-render.mjs`](.agents/skills/desu-ui/scripts/audit-render.mjs), [`direction-seed.mjs`](.agents/skills/desu-ui/scripts/direction-seed.mjs), [`check-seed.mjs`](.agents/skills/desu-ui/scripts/check-seed.mjs), [`decision-judge.mjs`](.agents/skills/desu-ui/scripts/decision-judge.mjs) |
 | [`desu-color`](.agents/skills/desu-color/SKILL.md) | `oklch()` scales, 3 color modes, split accent tokens, multi-category tag chroma/hue cap, Light/Dark elevation, OLED/cutout exceptions | [`oklch-tokens-template.css`](.agents/skills/desu-color/references/oklch-tokens-template.css), [`contrast.mjs`](.agents/skills/desu-color/scripts/contrast.mjs), [`contrast.test.mjs`](.agents/skills/desu-color/scripts/contrast.test.mjs) |
 | [`desu-layout`](.agents/skills/desu-layout/SKILL.md) | Spacing scale, concentric radii, max border nesting depth `1`, no mixed radii, zero dead grid voids, above-the-fold budget, mobile-native baseline, hit targets | — |
 | [`desu-typography`](.agents/skills/desu-typography/SKILL.md) | Display pairing, Cyrillic glyph verification, dark-mode halation, unitless `line-height`, `52ch–62ch` measure, `tabular-nums` | — |
 | [`desu-components`](.agents/skills/desu-components/SKILL.md) | Primary CTA above fold, Gestalt static-vs-interactive distinction, High-Stress Flow Clarity, forms, tables, `<dialog>`/`popover`, touch & ARIA | [`aria-and-forms-matrix.md`](.agents/skills/desu-components/references/aria-and-forms-matrix.md) |
 | [`desu-copy`](.agents/skills/desu-copy/SKILL.md) | Fact-Lock, 3 Axis A voice registers, EN+RU UI microcopy & Before/After examples, Russian канцелярит ban table, `Intl.PluralRules`, `+25–40%` expansion budget, `«ёлочки»`/`„лапки“`/NBSP/`—` | — |
+
+## Design Direction Seed
+
+Preview a repeatable batch of directions, then lock the candidate you choose:
+
+```bash
+npm run seed:ui -- --product-type community-hybrid --candidates 3 --seed community-feed-v1
+npm run seed:ui -- --product-type community-hybrid --candidates 3 --seed community-feed-v1 \
+  --select 2 --write-lock ./direction-lock.json
+npm run check:seed -- ./src ./index.html --lock ./direction-lock.json --strict
+```
+
+Refresh the local font catalog with `npm run seed:fonts`. The seeder uses the cached catalog for repeatable candidate selection.
 
 ## Deterministic CLI Pipeline
 

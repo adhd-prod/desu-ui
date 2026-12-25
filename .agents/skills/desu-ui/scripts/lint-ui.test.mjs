@@ -183,9 +183,9 @@ test('lint-ui: respects desu-allow and OLED/cutout exemptions', () => {
   assert.equal(findings.length, 0, `expected 0 findings, got ${JSON.stringify(findings)}`);
 });
 
-test('lint-ui CLI: --help shows v1.1.2, missing path and bad --design-md exit 2', () => {
+test('lint-ui CLI: --help shows v1.2.0, missing path and bad --design-md exit 2', () => {
   const helpOut = execFileSync(process.execPath, [SCRIPT, '--help'], { encoding: 'utf8' });
-  assert.ok(helpOut.includes('lint-ui v1.1.2'), `expected lint-ui v1.1.1 in help output, got: ${helpOut.slice(0, 80)}`);
+  assert.ok(helpOut.includes('lint-ui v1.2.0'), `expected lint-ui v1.2.0 in help output, got: ${helpOut.slice(0, 80)}`);
 
   let missingCode = 0;
   try {

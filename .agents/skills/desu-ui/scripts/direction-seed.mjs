@@ -19,7 +19,7 @@ import {
   pickDynamicFontTriplet,
 } from './font-catalog.mjs';
 
-export const SEED_VERSION = '1.1.2';
+export const SEED_VERSION = '1.2.0';
 export const DEFAULT_HISTORY_PATH = path.join(os.homedir(), '.desu-ui', 'history.json');
 export const DEFAULT_LAMBDA = 1.6;
 export const DEFAULT_DECAY_HALFLIFE_DAYS = 45;
